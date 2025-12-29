@@ -1,0 +1,586 @@
+# Admin Panel Guide
+
+Complete guide to using the Admin Panel for managing your portfolio website content, themes, and settings.
+
+## 🔐 Accessing the Admin Panel
+
+### Login
+
+1. Navigate to **[http://localhost:3000/admin](http://localhost:3000/admin)** (or your domain/admin)
+2. Enter your credentials:
+   - **Username**: Your `ADMIN_USERNAME` from `.env`
+   - **Password**: Your `ADMIN_PASSWORD` from `.env`
+3. Click "Sign In"
+
+### Authentication
+
+- Sessions last for **24 hours**
+- JWT token is stored securely in httpOnly cookie
+- Auto-logout on token expiration
+- Password is hashed using bcrypt
+
+## 📊 Dashboard Overview
+
+After login, you'll see the admin dashboard with:
+
+- **Quick Stats**: Total projects, blogs, gallery items, messages
+- **Recent Activity**: Latest content additions and updates
+- **System Status**: Database connection, storage usage
+- **Quick Actions**: Create project, write blog, upload images
+
+## 📝 Content Management
+
+### Managing Projects
+
+**Path**: Admin Panel → Projects
+
+#### Creating a New Project
+
+1. Click **"Add New Project"**
+2. Fill in project details:
+   - **Title**: Project name (3-100 characters)
+   - **Slug**: URL-friendly identifier (auto-generated)
+   - **Description**: Brief overview (10-500 characters)
+   - **Content**: Full project description (Markdown supported)
+   - **Featured Image**: Main project image
+   - **Gallery Images**: Additional screenshots (drag to reorder)
+   - **Tech Stack**: Technologies used (comma-separated)
+   - **Tags**: Category tags
+   - **Links**:
+     - Live Demo URL
+     - GitHub Repository URL
+     - Documentation URL (optional)
+   - **Status**: Draft or Published
+   - **Featured**: Show on homepage
+
+3. Click **"Save Project"**
+
+#### Editing Projects
+
+1. Click on project in list
+2. Modify any field
+3. Click **"Update Project"**
+4. Changes are live immediately
+
+#### Markdown Editor Features
+
+- **Live Preview**: See formatted content in real-time
+- **Syntax Highlighting**: Code blocks with language support
+- **Image Embedding**: Drag and drop images
+- **Tables**: Create data tables
+- **Lists**: Ordered and unordered lists
+- **Headers**: H1 to H6
+- **Links**: Internal and external links
+- **Bold/Italic**: Text formatting
+
+#### Project Gallery Management
+
+1. **Upload Images**: Drag and drop or click to browse
+2. **Reorder**: Drag images to change order
+3. **Delete**: Click X to remove image
+4. **Add Caption**: Click image to add description
+5. **Set Featured**: Mark one as featured image
+
+#### GitHub Integration
+
+1. Add **GitHub Token** in Settings
+2. Enter **Repository URL** in project form
+3. Click **"Fetch Stats"**
+4. Displays:
+   - Stars count
+   - Forks count
+   - Primary language
+   - Last updated date
+   - Open issues
+
+### Managing Blogs
+
+**Path**: Admin Panel → Blogs
+
+#### Creating a Blog Post
+
+1. Click **"Write New Post"**
+2. Fill in details:
+   - **Title**: Post title (10-200 characters)
+   - **Slug**: URL identifier (auto-generated)
+   - **Excerpt**: Brief summary
+   - **Content**: Full article (Markdown with GFM)
+   - **Featured Image**: Header image
+   - **Tags**: Topic tags
+   - **Category**: Main category
+   - **Status**: Draft or Published
+   - **Publish Date**: Schedule publication
+
+3. Click **"Publish"** or **"Save Draft"**
+
+#### Blog Editor Features
+
+- **Markdown Support**: GitHub Flavored Markdown (GFM)
+- **Code Blocks**: Syntax highlighting with 100+ languages
+- **Live Preview**: Real-time rendering
+- **Auto-save**: Saves draft every 30 seconds
+- **Image Upload**: Inline image insertion
+- **Table of Contents**: Auto-generated from headers
+- **Reading Time**: Automatically calculated
+
+#### Draft Workflow
+
+1. Write post in **Draft** mode
+2. Preview before publishing
+3. Change status to **Published** when ready
+4. Unpublish anytime by setting to Draft
+
+#### Blog API Integration
+
+Automate blog posting from external systems:
+
+```bash
+curl -X POST http://localhost:3000/api/blog/create \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_BLOG_API_KEY" \
+  -d '{
+    "title": "My New Blog Post",
+    "content": "# Hello World\n\nThis is my post.",
+    "excerpt": "A great post",
+    "tags": ["tech", "programming"],
+    "status": "published"
+  }'
+```
+
+**Use cases**:
+- Notion → Portfolio blog automation
+- RSS feed integration
+- Cross-posting from Medium/Dev.to
+- Automated publishing workflows
+
+### Managing Gallery
+
+**Path**: Admin Panel → Gallery
+
+#### Uploading Images
+
+1. Click **"Upload Images"**
+2. Select or drag multiple images
+3. Supported formats:
+   - JPEG/JPG
+   - PNG
+   - WebP
+   - HEIC/HEIF
+
+4. Images are automatically:
+   - Optimized (WebP conversion)
+   - Resized (max 1920x1080)
+   - Compressed (quality 80)
+
+#### Gallery Item Details
+
+For each image, add:
+- **Title**: Achievement or award name
+- **Description**: Brief details
+- **Date**: When received
+- **Category**: Award type
+- **URL**: External link (optional)
+
+#### Gallery Layout
+
+- **Masonry Grid**: Responsive layout
+- **Lazy Loading**: Images load on scroll
+- **Lightbox**: Click to view full size
+- **EXIF Data**: Preserves photo metadata
+
+### Managing Contact Messages
+
+**Path**: Admin Panel → Messages
+
+#### Viewing Messages
+
+Messages are displayed in a **chat-style interface**:
+
+- **Unread**: Bold with blue indicator
+- **Read**: Normal text
+- **Starred**: Yellow star icon
+- **Replied**: Green check mark
+
+#### Message Actions
+
+1. **Mark as Read/Unread**: Toggle read status
+2. **Star**: Flag important messages
+3. **Reply**: Send response via email
+4. **Delete**: Remove message permanently
+5. **Export**: Download as CSV
+
+#### Message Details
+
+Each message shows:
+- Sender name and email
+- Message content
+- Timestamp
+- IP address (for security)
+- User agent (browser/device)
+
+#### Bulk Actions
+
+1. Select multiple messages with checkboxes
+2. Choose action:
+   - Mark all as read
+   - Delete selected
+   - Export selected
+
+## 🎨 Theme Customization
+
+**Path**: Admin Panel → Themes
+
+### Choosing a Pre-built Theme
+
+1. Browse **21 pre-built themes**:
+   - VS Code Dark
+   - Ocean Blue
+   - Forest Green
+   - Sunset Orange
+   - Royal Purple
+   - Monochrome
+   - Dracula
+   - Nord
+   - Cyberpunk
+   - Gruvbox
+   - Solarized
+   - Catppuccin
+   - Tokyo Night
+   - Material Ocean
+   - Synthwave
+   - And more...
+
+2. Click **"Preview"** to see theme
+3. Click **"Apply"** to activate
+
+### Creating Custom Theme
+
+1. Click **"Create Custom Theme"**
+2. Configure colors:
+   - **Primary**: Main brand color
+   - **Secondary**: Accent color
+   - **Background**: Page background
+   - **Surface**: Card/panel background
+   - **Text**: Primary text color
+   - **Text Secondary**: Muted text
+   - **Border**: Border color
+   - **Success/Warning/Error**: Status colors
+
+3. Configure fonts:
+   - **Heading Font**: For titles
+   - **Body Font**: For content
+   - **Mono Font**: For code
+
+4. Configure spacing and borders:
+   - **Spacing Unit**: Base spacing (4px)
+   - **Border Radius**: Corner roundness
+
+5. **Live Preview**: Changes appear in real-time
+6. **Save Theme**: Name and save configuration
+
+### Theme Export/Import
+
+**Export**:
+1. Click **"Export Theme"**
+2. Download JSON file
+3. Share with others
+
+**Import**:
+1. Click **"Import Theme"**
+2. Select JSON file
+3. Review and apply
+
+### Theme Reset
+
+**Reset to Default**:
+1. Click **"Reset Theme"**
+2. Confirm action
+3. Returns to VS Code Dark theme
+
+## ⚙️ Configuration
+
+### Global Settings
+
+**Path**: Admin Panel → Config → Global Settings
+
+Configure site-wide settings:
+
+#### Site Information
+- Site name and tagline
+- Author information
+- Contact email
+- Social media profiles
+
+#### SEO Configuration
+- Meta title template
+- Meta description
+- Keywords
+- Open Graph image
+- Twitter card settings
+
+#### Analytics
+- Google Analytics ID
+- Enable/disable tracking
+- Track outbound links
+- Privacy mode
+
+#### Feature Flags
+- Enable/disable blog
+- Enable/disable gallery
+- Enable/disable contact form
+- "Open to Work" status
+
+### Header Configuration
+
+**Path**: Admin Panel → Config → Header
+
+Customize navigation:
+
+1. **Logo**:
+   - Text logo or image
+   - Logo size and position
+
+2. **Navigation Menu**:
+   - Add/remove menu items
+   - Reorder items (drag and drop)
+   - Set labels and URLs
+   - Toggle active state
+
+3. **Theme Toggle**:
+   - Show/hide theme switcher
+   - Position (left/right)
+
+### Footer Configuration
+
+**Path**: Admin Panel → Config → Footer
+
+Customize footer:
+
+1. **Copyright Text**: Customize copyright notice
+2. **Version**: Display version number
+3. **Social Links**:
+   - Add social media icons
+   - Supported platforms: GitHub, LinkedIn, Twitter, Instagram, Facebook, YouTube
+
+4. **Footer Links**:
+   - Privacy policy
+   - Terms of service
+   - Custom links
+
+## 🔗 GitHub Integration
+
+**Path**: Admin Panel → GitHub Integration
+
+### Setup
+
+1. Generate **GitHub Personal Access Token**:
+   - Go to GitHub Settings → Developer settings → Personal access tokens
+   - Create new token (classic)
+   - Select scopes: `public_repo`, `read:user`
+   - Copy token
+
+2. Add token in admin panel:
+   - Paste token in **GitHub Token** field
+   - Enter your **GitHub Username**
+   - Click **"Save Settings"**
+
+### Features
+
+- **Repository Statistics**: Stars, forks, language
+- **Activity Feed**: Recent commits and contributions
+- **Auto-sync**: Update stats daily
+- **Project Integration**: Link projects to repositories
+
+### Repository Sync
+
+1. Enter repository URL in project form
+2. Click **"Fetch Stats"**
+3. Stats are displayed on project page
+4. Auto-updates every 24 hours
+
+## 💾 Database Management
+
+**Path**: Admin Panel → Database
+
+### Database Export
+
+1. Click **"Export Database"**
+2. Select collections to export:
+   - Projects
+   - Blogs
+   - Gallery
+   - Messages
+   - Configs
+   - Themes
+
+3. Choose format:
+   - JSON (recommended)
+   - CSV (for spreadsheets)
+
+4. Click **"Download Export"**
+
+### Database Import
+
+1. Click **"Import Data"**
+2. Select JSON file
+3. Choose import mode:
+   - **Merge**: Add new data, keep existing
+   - **Replace**: Overwrite existing data
+   - **Update**: Update matching records
+
+4. Click **"Import"**
+5. Review import summary
+
+### Database Backup
+
+**Automated Backups**:
+- Daily backups at 2:00 AM
+- Stored in `/backups` directory
+- Last 7 backups retained
+
+**Manual Backup**:
+1. Click **"Create Backup"**
+2. Backup saved with timestamp
+3. Download or restore later
+
+## 🔒 Security Settings
+
+**Path**: Admin Panel → Security
+
+### Password Change
+
+1. Enter **Current Password**
+2. Enter **New Password** (min 12 characters)
+3. Confirm **New Password**
+4. Click **"Update Password"**
+
+### Session Management
+
+- View active sessions
+- Revoke sessions
+- Set session timeout (default: 24 hours)
+
+### API Keys
+
+- Regenerate **Blog API Key**
+- Rotate **JWT Secret** (requires re-login)
+- View API usage statistics
+
+### Security Logs
+
+- Login attempts
+- Failed authentications
+- Suspicious activities
+- API requests
+
+## 📊 Analytics Dashboard
+
+**Path**: Admin Panel → Analytics
+
+### Metrics
+
+- **Page Views**: Total and per page
+- **Popular Content**: Most viewed projects/blogs
+- **Traffic Sources**: Referrers and direct visits
+- **User Engagement**: Time on page, bounce rate
+
+### Charts
+
+- **Visitors Over Time**: Line chart
+- **Content Performance**: Bar chart
+- **Device Breakdown**: Pie chart
+- **Geographic Distribution**: Map view
+
+## 🛠️ Advanced Features
+
+### Bulk Operations
+
+**Bulk Edit Projects**:
+1. Select multiple projects
+2. Choose action:
+   - Change status (publish/draft)
+   - Add tags
+   - Delete
+
+**Bulk Edit Blogs**:
+- Publish multiple drafts
+- Update categories
+- Archive old posts
+
+### Content Scheduling
+
+Schedule blog posts for future publication:
+1. Set **Publish Date** in future
+2. Save as published
+3. Post goes live automatically
+
+### Content Versioning
+
+- Auto-save drafts every 30 seconds
+- Restore previous versions
+- View edit history
+
+### Search and Filters
+
+**Search Content**:
+- Search by title, tags, description
+- Full-text search in content
+- Filter by status, date, category
+
+**Advanced Filters**:
+- Date range
+- Status (draft/published)
+- Tags (AND/OR logic)
+- Author
+
+## 📱 Mobile Admin Panel
+
+The admin panel is fully responsive:
+
+- **Mobile-optimized**: Touch-friendly interface
+- **Responsive Tables**: Horizontal scroll on small screens
+- **Mobile Editor**: Simplified Markdown editor
+- **Quick Actions**: Swipe gestures for common tasks
+
+## 🚀 Keyboard Shortcuts
+
+- **Ctrl/Cmd + S**: Save current content
+- **Ctrl/Cmd + P**: Preview
+- **Ctrl/Cmd + B**: Bold text (in editor)
+- **Ctrl/Cmd + I**: Italic text (in editor)
+- **Ctrl/Cmd + K**: Insert link (in editor)
+- **Esc**: Close modal/dialog
+
+## 🔧 Troubleshooting
+
+### Can't Login
+
+1. Verify credentials in `.env` file
+2. Clear browser cookies
+3. Check JWT_SECRET is set
+4. Restart application
+
+### Changes Not Saving
+
+1. Check database connection
+2. Verify write permissions
+3. Check browser console for errors
+4. Try clearing cache
+
+### Images Not Uploading
+
+1. Check file size (max 5MB)
+2. Verify file format (JPEG, PNG, WebP, HEIC)
+3. Check storage space
+4. Ensure upload directory has write permissions
+
+## 📚 Additional Resources
+
+- **[Content Management Guide](Content-Management)** - Detailed content workflows
+- **[Theme Customization Guide](Theme-Customization)** - Advanced theming
+- **[API Documentation](API-Documentation)** - API integration
+- **[Security Guide](Security-Guide)** - Security best practices
+
+---
+
+**Next**: [Content Management Guide](Content-Management) →
