@@ -1,0 +1,594 @@
+# Deployment Guide
+
+Complete guide for deploying the Portfolio Website to production environments including VPS, Docker, Vercel, and traditional hosting.
+
+## 🚀 Deployment Options
+
+### 1. Docker on VPS (Recommended)
+- **Best for**: Full control, best performance, cost-effective
+- **Platforms**: DigitalOcean, AWS EC2, Linode, Vultr, Hetzner
+- **Difficulty**: Intermediate
+- **Cost**: $5-20/month
+
+### 2. Vercel (Serverless)
+- **Best for**: Quick deployment, auto-scaling
+- **Limitations**: File uploads need external storage
+- **Difficulty**: Easy
+- **Cost**: Free tier available
+
+### 3. PM2 on VPS
+- **Best for**: Traditional Node.js hosting
+- **Platforms**: Any VPS with Node.js
+- **Difficulty**: Intermediate
+- **Cost**: $5-20/month
+
+## 🐳 Option 1: Docker on VPS (Recommended)
+
+### Prerequisites
+
+- VPS with 2GB+ RAM
+- Ubuntu 20.04+ or Debian 11+
+- Domain name (optional but recommended)
+- SSH access
+
+### Step 1: Server Setup
+
+```bash
+# SSH into your server
+ssh user@your-server-ip
+
+# Update system
+sudo apt update && sudo apt upgrade -y
+
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+
+# Install Docker Compose
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+
+# Verify installation
+docker --version
+docker-compose --version
+```
+
+### Step 2: Clone Repository
+
+```bash
+# Create app directory
+mkdir -p /var/www
+cd /var/www
+
+# Clone repository
+git clone https://github.com/aiyu-ayaan/Aiyu.git portfolio
+cd portfolio
+
+# Set permissions
+sudo chown -R $USER:$USER /var/www/portfolio
+```
+
+### Step 3: Configure Environment
+
+```bash
+# Copy example env file
+cp .env.example .env
+
+# Generate secure secrets
+node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(64).toString('hex'))"
+node -e "console.log('MONGO_ROOT_PASSWORD=' + require('crypto').randomBytes(32).toString('hex'))"
+node -e "console.log('BLOG_API_KEY=' + require('crypto').randomBytes(32).toString('hex'))"
+
+# Edit .env file
+nano .env
+```
+
+**Update .env with production values**:
+```env
+# MongoDB (use generated password)
+MONGODB_URI=mongodb://admin:GENERATED_PASSWORD@mongodb:27017/aiyu?authSource=admin
+MONGO_ROOT_USERNAME=admin
+MONGO_ROOT_PASSWORD=GENERATED_PASSWORD
+
+# Admin credentials (CHANGE THESE!)
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=YourVerySecurePassword123!
+
+# Security (use generated values)
+JWT_SECRET=your_generated_64_char_secret
+BLOG_API_KEY=your_generated_32_char_key
+
+# Production URL
+NEXT_PUBLIC_BASE_URL=https://yourdomain.com
+NEXT_PUBLIC_AUTHOR_NAME=Your Full Name
+
+# Optional integrations
+NEXT_PUBLIC_N8N_WEBHOOK_URL=https://your-n8n.com/webhook/contact
+GITHUB_TOKEN=ghp_your_github_token
+```
+
+### Step 4: Deploy with Docker
+
+```bash
+# Build images
+npm run docker:build
+
+# Start services
+npm run docker:up
+
+# Verify security
+npm run docker:verify
+
+# Check logs
+npm run docker:logs
+```
+
+### Step 5: Setup Nginx Reverse Proxy
+
+```bash
+# Install Nginx
+sudo apt install nginx -y
+
+# Create site configuration
+sudo nano /etc/nginx/sites-available/portfolio
+```
+
+**Add configuration**:
+```nginx
+server {
+    listen 80;
+    server_name yourdomain.com www.yourdomain.com;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+# Enable site
+sudo ln -s /etc/nginx/sites-available/portfolio /etc/nginx/sites-enabled/
+
+# Test configuration
+sudo nginx -t
+
+# Restart Nginx
+sudo systemctl restart nginx
+```
+
+### Step 6: Setup SSL with Let's Encrypt
+
+```bash
+# Install Certbot
+sudo apt install certbot python3-certbot-nginx -y
+
+# Obtain SSL certificate
+sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
+
+# Test auto-renewal
+sudo certbot renew --dry-run
+```
+
+Certificates auto-renew every 90 days.
+
+### Step 7: Setup Firewall
+
+```bash
+# Enable UFW
+sudo ufw enable
+
+# Allow SSH, HTTP, HTTPS
+sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+
+# Check status
+sudo ufw status
+```
+
+### Step 8: Enable Auto-start
+
+```bash
+# Create systemd service
+sudo nano /etc/systemd/system/portfolio.service
+```
+
+**Add service configuration**:
+```ini
+[Unit]
+Description=Portfolio Docker Service
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/var/www/portfolio
+ExecStart=/usr/local/bin/docker-compose up -d
+ExecStop=/usr/local/bin/docker-compose down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+# Enable service
+sudo systemctl enable portfolio.service
+sudo systemctl start portfolio.service
+```
+
+### Step 9: Setup Automated Backups
+
+```bash
+# Create backup script
+nano /var/www/portfolio/backup.sh
+```
+
+**Add script**:
+```bash
+#!/bin/bash
+BACKUP_DIR="/var/backups/portfolio"
+DATE=$(date +%Y%m%d_%H%M%S)
+
+# Create backup directory
+mkdir -p $BACKUP_DIR
+
+# Export MongoDB
+docker exec portfolio-mongodb mongodump \
+  --username admin \
+  --password $MONGO_ROOT_PASSWORD \
+  --authenticationDatabase admin \
+  --out /tmp/backup
+
+# Copy to host
+docker cp portfolio-mongodb:/tmp/backup $BACKUP_DIR/mongo_$DATE
+
+# Backup uploads
+tar -czf $BACKUP_DIR/uploads_$DATE.tar.gz /var/www/portfolio/public/uploads
+
+# Keep only last 7 backups
+find $BACKUP_DIR -name "mongo_*" -mtime +7 -delete
+find $BACKUP_DIR -name "uploads_*" -mtime +7 -delete
+
+echo "Backup completed: $DATE"
+```
+
+```bash
+# Make executable
+chmod +x /var/www/portfolio/backup.sh
+
+# Add to crontab (daily at 2 AM)
+crontab -e
+# Add line:
+0 2 * * * /var/www/portfolio/backup.sh >> /var/log/portfolio-backup.log 2>&1
+```
+
+## ☁️ Option 2: Vercel Deployment
+
+### Prerequisites
+
+- Vercel account
+- GitHub repository
+- MongoDB Atlas account (free tier)
+
+### Step 1: Setup MongoDB Atlas
+
+1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+2. Create free cluster
+3. Create database user
+4. Whitelist all IPs (0.0.0.0/0) for Vercel
+5. Get connection string
+
+### Step 2: Modify for Vercel
+
+**Update next.config.mjs**:
+```javascript
+const nextConfig = {
+  images: {
+    domains: ['localhost', 'yourdomain.com'],
+    unoptimized: process.env.NODE_ENV === 'production',
+  },
+  // Disable file system APIs
+  experimental: {
+    outputFileTracingExcludes: {
+      '*': ['./public/uploads/**/*'],
+    },
+  },
+};
+```
+
+**Update upload API to use cloud storage** (e.g., Cloudinary, UploadThing):
+
+```javascript
+// src/app/api/admin/upload/route.js
+import { v2 as cloudinary } from 'cloudinary';
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+export async function POST(request) {
+  const formData = await request.formData();
+  const file = formData.get('file');
+  
+  // Upload to Cloudinary
+  const result = await cloudinary.uploader.upload(file, {
+    folder: 'portfolio',
+  });
+  
+  return Response.json({ url: result.secure_url });
+}
+```
+
+### Step 3: Deploy to Vercel
+
+```bash
+# Install Vercel CLI
+npm install -g vercel
+
+# Login
+vercel login
+
+# Deploy
+vercel
+
+# Follow prompts
+```
+
+### Step 4: Configure Environment Variables
+
+In Vercel Dashboard → Settings → Environment Variables:
+
+```env
+MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/aiyu
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=YourSecurePassword123!
+JWT_SECRET=your_64_character_jwt_secret
+BLOG_API_KEY=your_32_character_blog_api_key
+NEXT_PUBLIC_BASE_URL=https://yourdomain.vercel.app
+NEXT_PUBLIC_AUTHOR_NAME=Your Name
+
+# Cloudinary (for uploads)
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+### Step 5: Custom Domain
+
+1. Go to Vercel Dashboard → Domains
+2. Add your custom domain
+3. Configure DNS:
+   - Type: A, Name: @, Value: 76.76.21.21
+   - Type: CNAME, Name: www, Value: cname.vercel-dns.com
+
+## 🔧 Option 3: PM2 Traditional Hosting
+
+### Step 1: Install Dependencies
+
+```bash
+# SSH into server
+ssh user@your-server-ip
+
+# Install Node.js 20
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# Install PM2
+sudo npm install -g pm2
+
+# Install MongoDB (or use Atlas)
+# Follow: https://docs.mongodb.com/manual/tutorial/install-mongodb-on-ubuntu/
+```
+
+### Step 2: Deploy Application
+
+```bash
+# Clone repository
+cd /var/www
+git clone https://github.com/aiyu-ayaan/Aiyu.git portfolio
+cd portfolio
+
+# Install dependencies
+npm install
+
+# Configure environment
+cp .env.example .env
+nano .env  # Update with production values
+
+# Build application
+npm run build
+```
+
+### Step 3: Start with PM2
+
+```bash
+# Create PM2 ecosystem file
+nano ecosystem.config.js
+```
+
+**Add configuration**:
+```javascript
+module.exports = {
+  apps: [{
+    name: 'portfolio',
+    script: 'npm',
+    args: 'start',
+    cwd: '/var/www/portfolio',
+    instances: 2,
+    exec_mode: 'cluster',
+    env: {
+      NODE_ENV: 'production',
+      PORT: 3000
+    },
+    error_file: '/var/log/portfolio/error.log',
+    out_file: '/var/log/portfolio/out.log',
+    log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+    merge_logs: true,
+    max_memory_restart: '500M'
+  }]
+};
+```
+
+```bash
+# Create log directory
+sudo mkdir -p /var/log/portfolio
+
+# Start application
+pm2 start ecosystem.config.js
+
+# Save PM2 configuration
+pm2 save
+
+# Setup auto-start on reboot
+pm2 startup
+# Run the command it outputs
+
+# Monitor
+pm2 monit
+```
+
+## 🔒 Post-Deployment Security
+
+### Security Checklist
+
+- [ ] Change default admin password
+- [ ] Enable HTTPS/SSL
+- [ ] Setup firewall (UFW)
+- [ ] Configure security headers
+- [ ] Enable rate limiting
+- [ ] Setup automated backups
+- [ ] Configure monitoring
+- [ ] Review Docker security
+- [ ] Rotate API keys regularly
+- [ ] Setup fail2ban (optional)
+
+### Security Headers
+
+Add to Nginx configuration:
+```nginx
+add_header X-Frame-Options "SAMEORIGIN" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-XSS-Protection "1; mode=block" always;
+add_header Referrer-Policy "no-referrer-when-downgrade" always;
+add_header Content-Security-Policy "default-src 'self' http: https: data: blob: 'unsafe-inline'" always;
+```
+
+### Setup Fail2ban
+
+```bash
+# Install fail2ban
+sudo apt install fail2ban -y
+
+# Configure
+sudo nano /etc/fail2ban/jail.local
+```
+
+```ini
+[nginx-limit-req]
+enabled = true
+filter = nginx-limit-req
+action = iptables-multiport[name=ReqLimit, port="http,https", protocol=tcp]
+logpath = /var/log/nginx/error.log
+findtime = 600
+bantime = 7200
+maxretry = 10
+```
+
+## 📊 Monitoring
+
+### Setup Health Checks
+
+```bash
+# Create monitoring script
+nano /var/www/portfolio/healthcheck.sh
+```
+
+```bash
+#!/bin/bash
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health)
+
+if [ $STATUS -ne 200 ]; then
+    echo "Health check failed with status $STATUS"
+    # Restart service
+    cd /var/www/portfolio && npm run docker:restart
+    # Send alert email
+    echo "Portfolio health check failed" | mail -s "Alert: Portfolio Down" admin@example.com
+fi
+```
+
+### Setup Log Rotation
+
+```bash
+sudo nano /etc/logrotate.d/portfolio
+```
+
+```
+/var/log/portfolio/*.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0640 www-data www-data
+    sharedscripts
+    postrotate
+        pm2 reloadLogs
+    endscript
+}
+```
+
+## 🔄 CI/CD Deployment
+
+### GitHub Actions Workflow
+
+```yaml
+# .github/workflows/deploy.yml
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            cd /var/www/portfolio
+            git pull origin main
+            npm run docker:down
+            npm run docker:build
+            npm run docker:up
+            npm run docker:verify
+```
+
+## 📚 Additional Resources
+
+- **[Security Guide](Security-Guide)** - Comprehensive security practices
+- **[Monitoring Guide](Monitoring)** - Setup monitoring tools
+- **[Docker Guide](Docker-Setup)** - Advanced Docker configuration
+
+---
+
+**Next**: [Security Guide](Security-Guide) →
