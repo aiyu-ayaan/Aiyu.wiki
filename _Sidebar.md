@@ -1,38 +1,100 @@
-## 📚 Wiki Navigation
+## 📚 [Portfolio Wiki](Home)
 
 ### 🚀 Getting Started
-- **[Home](Home)**
-- [Quick Start](Quick-Start)
-- [Installation Guide](Installation-Guide)
-- [Configuration](Configuration)
-- [Database Seeding](Database-Seeding)
+<details open>
+<summary><b>Setup & Installation</b></summary>
 
-### ⚙️ Features & Usage
-- [Admin Panel](Admin-Panel)
-- [Admin Panel Manual](Admin-Panel-Manual)
+- **[🏠 Home](Home)** - Wiki overview
+- **[⚡ Quick Start](Quick-Start)** - 5 min setup
+- **[📦 Installation Guide](Installation-Guide)**
+  - Docker Setup
+  - Manual Setup
+  - Prerequisites
+  - Verification
+- **[⚙️ Configuration](Configuration)**
+  - Environment Variables
+  - MongoDB Setup
+  - Email Configuration
+  - Security Settings
+- **[🌱 Database Seeding](Database-Seeding)**
+  - Initial Data
+  - Admin Credentials
+  - Sample Content
+
+</details>
+
+### ⚙️ Features & Admin
+<details open>
+<summary><b>Content Management</b></summary>
+
+- **[🎛️ Admin Panel](Admin-Panel)**
+  - Dashboard Overview
+  - Content Management
+  - User Management
+  - Settings
+- **[📖 Admin Manual](Admin-Panel-Manual)**
+  - Step-by-step Guide
+  - Component Management
+  - Theme Editor
+  - Database Tools
+
+</details>
 
 ### 💻 Development
-- [API Documentation](API-Documentation)
-- [API Documentation Legacy](API-Documentation-Legacy)
+<details open>
+<summary><b>API & Technical Docs</b></summary>
 
-### 🚢 Deployment
-- [Deployment Guide](Deployment-Guide)
-- [Security Guide](Security-Guide)
+- **[🔌 API Documentation](API-Documentation)**
+  - Authentication
+  - REST Endpoints
+  - Request/Response
+  - Error Handling
+- **[📜 API Legacy](API-Documentation-Legacy)**
+  - Previous Version
+  - Migration Guide
 
-### 🆘 Help & Support
-- [Common Issues](Common-Issues)
-- [GitHub Issues](https://github.com/aiyu-ayaan/Aiyu/issues)
-- [GitHub Discussions](https://github.com/aiyu-ayaan/Aiyu/discussions)
+</details>
+
+### 🚢 Deployment & Security
+<details open>
+<summary><b>Production Setup</b></summary>
+
+- **[🚀 Deployment Guide](Deployment-Guide)**
+  - Vercel Deployment
+  - Docker Production
+  - Environment Setup
+  - SSL/HTTPS Config
+- **[🔒 Security Guide](Security-Guide)**
+  - Best Practices
+  - Authentication
+  - Data Protection
+  - Docker Hardening
+
+</details>
+
+### 🆘 Troubleshooting
+<details open>
+<summary><b>Help & Support</b></summary>
+
+- **[❓ Common Issues](Common-Issues)**
+  - Installation Problems
+  - Database Issues
+  - Docker Errors
+  - API Troubleshooting
+- **[🐛 GitHub Issues](https://github.com/aiyu-ayaan/Aiyu/issues)**
+- **[💬 Discussions](https://github.com/aiyu-ayaan/Aiyu/discussions)**
+
+</details>
 
 ---
 
-### 🔗 Quick Links
-- [📦 Main Repository](https://github.com/aiyu-ayaan/Aiyu)
-- [⭐ Star the Project](https://github.com/aiyu-ayaan/Aiyu/stargazers)
+### 🔗 Quick Actions
+- [📦 Repository](https://github.com/aiyu-ayaan/Aiyu)
+- [⭐ Star Project](https://github.com/aiyu-ayaan/Aiyu/stargazers)
 - [🐛 Report Bug](https://github.com/aiyu-ayaan/Aiyu/issues/new)
-- [💡 Request Feature](https://github.com/aiyu-ayaan/Aiyu/issues/new)
+- [💡 Feature Request](https://github.com/aiyu-ayaan/Aiyu/issues/new)
+- [📧 Email Support](mailto:ayaan35200@gmail.com)
 
 ---
 
-**Version**: 1.0.0  
-**License**: MIT
+**Version**: 1.0.0 | **License**: [MIT](https://opensource.org/licenses/MIT)
