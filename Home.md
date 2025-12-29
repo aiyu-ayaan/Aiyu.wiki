@@ -12,7 +12,7 @@ Welcome to the comprehensive documentation for the Portfolio Website project! Th
 
 ### Getting Started
 - **[Quick Start Guide](Quick-Start)** - Get running in 5 minutes! ⚡
-- **[Installation Guide](Installation-Guide)** - Step-by-step installation instructions
+- **[Installation Guide](Installation‐Guide)** - Step-by-step installation instructions
 - **[Configuration](Configuration)** - Environment variables and settings
 - **[Docker Setup](Docker-Setup)** - Running with Docker (recommended)
 - **[Manual Setup](Manual-Setup)** - Traditional Node.js installation
