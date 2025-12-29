@@ -108,17 +108,4 @@ This project is maintained by [Aiyu Ayaan](https://github.com/aiyu-ayaan) and th
 
 ---
 
-## 📖 Wiki Navigation
-
-| Getting Started | Features | Development | Deployment | Help |
-|----------------|----------|-------------|------------|------|
-| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
-| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub Issues](https://github.com/aiyu-ayaan/Aiyu/issues) |
-| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | [Discussions](https://github.com/aiyu-ayaan/Aiyu/discussions) |
-
----
-
-**Last Updated**: December 2025  
-**Version**: 1.0.0  
-**License**: MIT  
-**Maintainer**: [Aiyu Ayaan](https://github.com/aiyu-ayaan) | **Email**: ayaan35200@gmail.com
+**Last Updated**: December 2025 • **Version**: 1.0.0 • **License**: MIT

@@ -590,16 +590,4 @@ jobs:
 
 ---
 
-**Next**: [Security Guide](Security-Guide) →
-
----
-
-## 📖 Wiki Navigation
-
-| Getting Started | Features | Development | Deployment | Help |
-|----------------|----------|-------------|------------|------|
-| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
-| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
-| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
-
-**[← Back to Home](Home)** | **[← Previous: API Documentation](API-Documentation)** | **Next: [Security Guide](Security-Guide) →**
+**[← Previous: API Documentation](API-Documentation)** | **Next: [Security Guide](Security-Guide) →**

@@ -182,17 +182,8 @@ Manage your data.
 
 ---
 
-**Last Updated**: December 2025  
-**Version**: 1.0.0
+**Last Updated**: December 2025 • **Version**: 1.0.0
 
 ---
 
-## 📖 Wiki Navigation
-
-| Getting Started | Features | Development | Deployment | Help |
-|----------------|----------|-------------|------------|------|
-| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
-| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
-| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
-
-**[← Back to Home](Home)** | **See Also: [Admin Panel](Admin-Panel)**
+**See Also: [Admin Panel](Admin-Panel)** | **[API Documentation](API-Documentation)**
