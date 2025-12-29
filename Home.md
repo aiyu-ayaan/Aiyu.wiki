@@ -12,34 +12,24 @@ Welcome to the comprehensive documentation for the Portfolio Website project! Th
 
 ### Getting Started
 - **[Quick Start Guide](Quick-Start)** - Get running in 5 minutes! ⚡
-- **[Installation Guide](Installation‐Guide)** - Step-by-step installation instructions
+- **[Installation Guide](Installation-Guide)** - Step-by-step installation instructions
 - **[Configuration](Configuration)** - Environment variables and settings
-- **[Docker Setup](Docker-Setup)** - Running with Docker (recommended)
-- **[Manual Setup](Manual-Setup)** - Traditional Node.js installation
 
 ### Features & Usage
 - **[Admin Panel](Admin-Panel)** - Complete admin panel documentation
-- **[Content Management](Content-Management)** - Managing projects, blogs, and gallery
-- **[Theme Customization](Theme-Customization)** - Creating and applying themes
-- **[GitHub Integration](GitHub-Integration)** - Repository statistics and automation
+- **[Admin Panel Manual](Admin-Panel-Manual)** - Detailed admin panel usage guide
 
 ### Development
 - **[API Documentation](API-Documentation)** - REST API endpoints and usage
+- **[API Documentation Legacy](API-Documentation-Legacy)** - Previous API reference
 - **[Database Seeding](Database-Seeding)** - How to populate initial data
-- **[Architecture](Architecture)** - Project structure and design patterns
-- **[Database Schema](Database-Schema)** - MongoDB collections and models
-- **[Contributing Guide](Contributing-Guide)** - How to contribute to the project
 
 ### Deployment
 - **[Deployment Guide](Deployment-Guide)** - Production deployment options
 - **[Security Guide](Security-Guide)** - Security best practices and hardening
-- **[SEO Optimization](SEO-Optimization)** - Search engine optimization tips
-- **[Monitoring](Monitoring)** - Health checks and performance monitoring
 
 ### Troubleshooting
-- **[Common Issues](Common-Issues)** - Frequently encountered problems
-- **[FAQ](FAQ)** - Frequently asked questions
-- **[Debugging](Debugging)** - Debugging tips and tools
+- **[Common Issues](Common-Issues)** - Frequently encountered problems and solutions
 
 ## 🎯 What is this Project?
 
@@ -114,10 +104,21 @@ This wiki is organized into the following sections:
 
 This project is maintained by [Aiyu Ayaan](https://github.com/aiyu-ayaan) and the open-source community.
 
-**Want to contribute?** Check out our [Contributing Guide](Contributing-Guide)!
+**Want to contribute?** Open an issue or pull request on [GitHub](https://github.com/aiyu-ayaan/Aiyu)!
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub Issues](https://github.com/aiyu-ayaan/Aiyu/issues) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | [Discussions](https://github.com/aiyu-ayaan/Aiyu/discussions) |
 
 ---
 
 **Last Updated**: December 2025  
 **Version**: 1.0.0  
-**License**: MIT
+**License**: MIT  
+**Maintainer**: [Aiyu Ayaan](https://github.com/aiyu-ayaan) | **Email**: ayaan35200@gmail.com

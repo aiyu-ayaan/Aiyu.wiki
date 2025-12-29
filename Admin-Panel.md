@@ -576,11 +576,22 @@ The admin panel is fully responsive:
 
 ## 📚 Additional Resources
 
-- **[Content Management Guide](Content-Management)** - Detailed content workflows
-- **[Theme Customization Guide](Theme-Customization)** - Advanced theming
+- **[Admin Panel Manual](Admin-Panel-Manual)** - Detailed admin panel usage guide
 - **[API Documentation](API-Documentation)** - API integration
 - **[Security Guide](Security-Guide)** - Security best practices
 
 ---
 
-**Next**: [Content Management Guide](Content-Management) →
+**Next**: [API Documentation](API-Documentation) →
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
+
+**[← Back to Home](Home)** | **[← Previous: Configuration](Configuration)** | **Next: [API Documentation](API-Documentation) →**

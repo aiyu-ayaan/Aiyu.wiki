@@ -511,7 +511,6 @@ volumes:
 
 ## 📚 Additional Resources
 
-- **[Docker Setup Guide](Docker-Setup)** - Detailed Docker configuration
 - **[Security Guide](Security-Guide)** - Security best practices
 - **[API Documentation](API-Documentation)** - API endpoints and usage
 - **[Deployment Guide](Deployment-Guide)** - Production deployment
@@ -519,3 +518,15 @@ volumes:
 ---
 
 **Next**: [Admin Panel Guide](Admin-Panel) →
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
+
+**[← Back to Home](Home)** | **[← Previous: Installation](Installation-Guide)** | **Next: [Admin Panel](Admin-Panel) →**

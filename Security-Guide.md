@@ -676,4 +676,16 @@ sudo fail2ban-client status
 
 ---
 
-**Next**: [Monitoring Guide](Monitoring) →
+**Next**: [Common Issues](Common-Issues) →
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
+
+**[← Back to Home](Home)** | **[← Previous: Deployment Guide](Deployment-Guide)** | **Next: [Common Issues](Common-Issues) →**

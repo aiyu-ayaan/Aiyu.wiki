@@ -175,12 +175,24 @@ Manage your data.
 
 ## Additional Resources
 
-- **[Installation Guide](https://github.com/aiyu-ayaan/Aiyu/wiki/Installation-Guide)** - Setup instructions
-- **[Configuration](https://github.com/aiyu-ayaan/Aiyu/wiki/Configuration)** - Environment variables
-- **[API Documentation](https://github.com/aiyu-ayaan/Aiyu/wiki/API-Documentation)** - API endpoints
-- **[Security Guide](https://github.com/aiyu-ayaan/Aiyu/wiki/Security-Guide)** - Security best practices
+- **[Installation Guide](Installation-Guide)** - Setup instructions
+- **[Configuration](Configuration)** - Environment variables
+- **[API Documentation](API-Documentation)** - API endpoints
+- **[Security Guide](Security-Guide)** - Security best practices
 
 ---
 
 **Last Updated**: December 2025  
 **Version**: 1.0.0
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
+
+**[← Back to Home](Home)** | **See Also: [Admin Panel](Admin-Panel)**

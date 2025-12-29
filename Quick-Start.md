@@ -183,3 +183,15 @@ npm run docker:build
 **Estimated Time**: 5 minutes for basic setup, 30 minutes for full customization
 
 **That's it!** Your portfolio is now live at `http://localhost:3000` 🎉
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
+
+**[← Back to Home](Home)** | **Next: [Installation Guide](Installation-Guide) →**

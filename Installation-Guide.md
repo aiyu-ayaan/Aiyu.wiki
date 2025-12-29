@@ -368,9 +368,8 @@ npm run docker:build
 After successful installation:
 
 - Read the **[Configuration Guide](Configuration)** to customize settings
-- Check the **[Admin Panel Guide](Admin-Panel)** to manage content
-- Review the **[Security Guide](Security-Guide)** for production deployment
-- Explore **[Theme Customization](Theme-Customization)** to personalize appearance
+- Check the **[Admin Panel Guide](Admin‐Panel)** to manage content
+- Review the **[Security Guide](Security‐Guide)** for production deployment
 
 ## 🤝 Need Help?
 
@@ -384,3 +383,15 @@ If you encounter issues during installation:
 ---
 
 **Next**: [Configuration Guide](Configuration) →
+
+---
+
+## 📖 Wiki Navigation
+
+| Getting Started | Features | Development | Deployment | Help |
+|----------------|----------|-------------|------------|------|
+| [Quick Start](Quick-Start) | [Admin Panel](Admin-Panel) | [API Docs](API-Documentation) | [Deploy Guide](Deployment-Guide) | [Common Issues](Common-Issues) |
+| [Installation](Installation-Guide) | [Admin Manual](Admin-Panel-Manual) | [API Legacy](API-Documentation-Legacy) | [Security](Security-Guide) | [GitHub](https://github.com/aiyu-ayaan/Aiyu) |
+| [Configuration](Configuration) | | [DB Seeding](Database-Seeding) | | |
+
+**[← Back to Home](Home)** | **[← Previous: Quick Start](Quick-Start)** | **Next: [Configuration](Configuration) →**
