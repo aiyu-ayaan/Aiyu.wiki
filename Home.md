@@ -18,6 +18,8 @@ Welcome to the comprehensive documentation for the Portfolio Website project! Th
 ### Features & Usage
 - **[Admin Panel](Admin-Panel)** - Complete admin panel documentation
 - **[Admin Panel Manual](Admin-Panel-Manual)** - Detailed admin panel usage guide
+- **[Terminal Feature](Terminal-Feature)** - Interactive command-line navigation system
+- **[Global Search](Global-Search)** - Fast command palette search (Ctrl+K)
 
 ### Development
 - **[API Documentation](API-Documentation)** - REST API endpoints and usage
@@ -41,6 +43,8 @@ A modern, responsive, and **fully customizable** portfolio website built with Ne
 
 - 🎨 **21 Pre-built Themes** with live editor
 - 🔧 **Complete Admin Panel** - No code changes needed
+- 🔍 **Global Search** - Fast command palette (Ctrl+K)
+- 🖥️ **Terminal Navigation** - Interactive command-line interface
 - 📝 **Blog System** with Markdown support
 - 🖼️ **Gallery Management** with image optimization
 - 📊 **GitHub Integration** for repository stats
@@ -93,6 +97,8 @@ This wiki is organized into the following sections:
 
 ## 📝 Recent Updates
 
+- ✅ Added global search feature (Ctrl+K)
+- ✅ Added interactive terminal navigation feature (Ctrl+`)
 - ✅ Added 21 pre-built theme presets
 - ✅ Enhanced Docker security with crypto miner prevention
 - ✅ Implemented blog automation API
