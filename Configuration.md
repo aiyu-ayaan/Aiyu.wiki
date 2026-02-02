@@ -87,6 +87,19 @@ NEXT_PUBLIC_N8N_WEBHOOK_URL=https://your-n8n-instance.com/webhook/contact
 3. Configure email notifications in n8n
 4. Add URL to `.env` file
 
+#### Gemini AI (Neural Core)
+
+```env
+# Google Gemini API Key (for intelligent content generation)
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+**How to get Gemini API Key**:
+1. Visit [Google AI Studio](https://aistudio.google.com/)
+2. Create or sign in to your account
+3. Click "Get API key"
+4. Copy the key and add it to `.env` as `GEMINI_API_KEY`
+
 #### GitHub Integration
 
 ```env

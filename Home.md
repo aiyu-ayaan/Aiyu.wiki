@@ -20,6 +20,8 @@ Welcome to the comprehensive documentation for the Portfolio Website project! Th
 - **[Admin Panel Manual](Admin-Panel-Manual)** - Detailed admin panel usage guide
 - **[Terminal Feature](Terminal-Feature)** - Interactive command-line navigation system
 - **[Global Search](Global-Search)** - Fast command palette search (Ctrl+K)
+- **[AI Neural Core](AI-Neural-Core)** - Gemini AI generative intelligence 🧠
+
 
 ### Development
 - **[API Documentation](API-Documentation)** - REST API endpoints and usage
@@ -41,7 +43,10 @@ A modern, responsive, and **fully customizable** portfolio website built with Ne
 
 ## ✨ Key Features
 
+- 🧠 **AI Neural Core** - Intelligent generative content & design synthesis
 - 🎨 **21 Pre-built Themes** with live editor
+- 🪄 **AI Theme Architect** - Generate design systems from a prompt
+
 - 🔧 **Complete Admin Panel** - No code changes needed
 - 🔍 **Global Search** - Fast command palette (Ctrl+K)
 - 🖥️ **Terminal Navigation** - Interactive command-line interface
@@ -97,7 +102,12 @@ This wiki is organized into the following sections:
 
 ## 📝 Recent Updates
 
+- ✅ Integrated **AI Neural Core** (Gemini Pro) for intelligent content generation
+- ✅ Added **AI Theme Architect** for generative design systems
+- ✅ Implemented AI-powered **Project Synthesis** (Names, Polish, Tech Stack)
+- ✅ Enhanced admin panel with contextual AI tools
 - ✅ Added global search feature (Ctrl+K)
+
 - ✅ Added interactive terminal navigation feature (Ctrl+`)
 - ✅ Added 21 pre-built theme presets
 - ✅ Enhanced Docker security with crypto miner prevention

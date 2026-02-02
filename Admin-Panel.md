@@ -27,6 +27,8 @@ After login, you'll see the admin dashboard with:
 - **Recent Activity**: Latest content additions and updates
 - **System Status**: Database connection, storage usage
 - **Quick Actions**: Create project, write blog, upload images
+- **Brain Core**: AI Neural Core status and master switch
+
 
 ## 📝 Content Management
 
@@ -578,6 +580,7 @@ The admin panel is fully responsive:
 
 - **[Admin Panel Manual](Admin-Panel-Manual)** - Detailed admin panel usage guide
 - **[API Documentation](API-Documentation)** - API integration
+- **[AI Neural Core](AI-Neural-Core)** - Generative features and AI governance
 - **[Security Guide](Security-Guide)** - Security best practices
 
 ---
