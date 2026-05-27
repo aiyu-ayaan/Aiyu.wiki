@@ -367,6 +367,7 @@ Orchestrate system-defined background processes and user-defined API integration
 - **Ticking Scheduler**: A continuous 60-second background ticker loops and matches active schedules.
 - **Visual Cron Builder**: Simple selector interface to construct schedules (Every X Minutes, Hourly, Daily, Weekly, Monthly) without manual cron syntax input.
 - **Expression Translation**: Real-time parser translates cron strings (e.g. `*/15 * * * *`) into human-readable text like "Every 15 minutes".
+- **Dynamic Variable Guide**: Visual card documenting how to use dynamic references and functions (e.g., date-time, variables) inside expressions.
 
 #### Maintenance Tasks (System Defined)
 - **Unreferenced Upload Cleaner**: Scans file uploads and purges orphans not linked to projects or blogs.
@@ -375,6 +376,9 @@ Orchestrate system-defined background processes and user-defined API integration
 #### Custom Webhook Hooks (User Defined)
 - Register API hooks to fire on specific intervals.
 - Specify target Method (POST, GET, PUT) and Webhook Endpoint.
+- **Fixed/Expression Switch Toggles**: Choose between "Fixed" or "Expression" compilation mode for custom **HTTP Headers** and **Request Body**. Fixed modes treat values as raw, whereas Expression modes compile dynamic references (like dates or page-level collections) on the fly with live evaluation previews below the fields.
+- **Global Environment Secrets**: Add global environment keys (`CronEnv`) securely encrypted with AES-256 in MongoDB. Evaluated using the `$env.KEY` format in webhook payloads and headers. Sensitive values are safely masked as `[SECRET: KEY]` in the front-end preview pane. Accessible via a dedicated global secrets modal located between the refresh and create task buttons.
+- **Predefined System Variables**: Refer to `$site` for dynamic site URL evaluation and `$device` for context-aware host machine specs (supports both the full metadata object and sub-properties like `$device.platform` and `$device.os`).
 - **Execution Logs**: Retain exact timestamp, success status, and detailed return strings for every scheduled run.
 
 ---
@@ -461,34 +465,17 @@ Customize footer:
 
 **Path**: Admin Panel → Database
 
-### Database Export
+### Database Export & System Backups
 
-1. Click **"Export Database"**
-2. Select collections to export:
-   - Projects
-   - Blogs
-   - Gallery
-   - Messages
-   - Configs
-   - Themes
+Allows one-click system backups exporting all database collections and uploaded image assets to a secure ZIP archive.
+- **Cron Jobs**: Backs up cron task configurations while securely excluding environment variables (`webhookEnv`) and dynamic execution logs to prevent data/secret leaks.
+- **Ads Configuration**: Backs up AdSense configurations, explicitly retrieving and saving all protected `select: false` encrypted client and slot keys.
+- **Notification Configurations**: Backs up global push notification setups (ntfy, telegram, discord).
+- **Other Collections**: Includes projects, blogs, gallery items, global config settings, and custom theme designs.
 
-3. Choose format:
-   - JSON (recommended)
-   - CSV (for spreadsheets)
+### Database Import & Restoration
 
-4. Click **"Download Export"**
-
-### Database Import
-
-1. Click **"Import Data"**
-2. Select JSON file
-3. Choose import mode:
-   - **Merge**: Add new data, keep existing
-   - **Replace**: Overwrite existing data
-   - **Update**: Update matching records
-
-4. Click **"Import"**
-5. Review import summary
+Imports a JSON or ZIP archive to perform a hard reset and completely override database collections with imported data, immediately purging all in-memory caches. Supports full restorations for Cron jobs, Ads, and Notification configurations.
 
 ### Database Backup
 
