@@ -48,6 +48,9 @@ A modern, responsive, and **fully customizable** portfolio website built with Ne
 - 🪄 **AI Theme Architect** - Generate design systems from a prompt
 
 - 🔧 **Complete Admin Panel** - No code changes needed
+- ⏰ **Task Scheduler** - Visual cron builder & maintenance automation
+- 🔔 **Unified Notifications** - Discord, Telegram, and ntfy push integrations
+- 📺 **AdSense Script Injector** - Inline script preview & header management
 - 🔍 **Global Search** - Fast command palette (Ctrl+K)
 - 🖥️ **Terminal Navigation** - Interactive command-line interface
 - 📝 **Blog System** with Markdown support
@@ -57,7 +60,7 @@ A modern, responsive, and **fully customizable** portfolio website built with Ne
 - 📱 **Fully Responsive** design
 - ⚡ **SEO Optimized** with sitemap and meta tags
 - 🚀 **Docker Ready** for easy deployment
-- 📧 **Contact Form** with email integration
+- 📧 **Contact Form** with email & webhook dual-routing
 
 ## 🚀 Quick Start
 
@@ -115,13 +118,17 @@ This wiki is organized into the following sections:
 - ✅ Added GitHub statistics integration
 - ✅ Improved image optimization with HEIC support
 - ✅ Added comprehensive admin panel features
+- ✅ Implemented **Task Scheduler & Cron Jobs** module with visual builder and real-time expression translations
+- ✅ Implemented **Unified Notification Dispatcher** supporting Discord, Telegram, and ntfy push alerts
+- ✅ Redesigned **Contact Settings Dashboard** with n8n webhook and push dual-routing configuration
+- ✅ Integrated **Google AdSense** script dynamic injector with live dashboard status preview
 
 ## 🌟 Contributors
 
 This project is maintained by [Aiyu Ayaan](https://github.com/aiyu-ayaan) and the open-source community.
 
-**Want to contribute?** Open an issue or pull request on [GitHub](https://github.com/aiyu-ayaan/Aiyu)!
+Want to contribute? Open an issue or pull request on [GitHub](https://github.com/aiyu-ayaan/Aiyu)!
 
 ---
 
-**Last Updated**: December 2025 • **Version**: 1.0.0 • **License**: MIT
+**Last Updated**: May 2026 • **Version**: 3.10.0 • **License**: MIT

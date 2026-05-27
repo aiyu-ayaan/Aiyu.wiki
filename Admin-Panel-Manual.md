@@ -48,7 +48,7 @@ The admin panel is protected by a secure authentication system.
 The Command Center is the landing page after a successful login. It provides a visual grid of all available administration modules.
 
 ### Dashboard Overview
-![Admin Dashboard](https://github.com/aiyu-ayaan/Aiyu/blob/master/docs/images/admin-dashboard.png?raw=true)
+![Admin Dashboard](images/admin.png)
 
 *   **Main Content**: Primary pages visible to visitors.
 *   **Components**: Reusable sections like Header and Footer.
@@ -62,6 +62,8 @@ The Command Center is the landing page after a successful login. It provides a v
 ### Home
 **URL**: `/admin/home`
 
+![Home Page Admin](images/desktop-dark-home.png)
+
 Manage the landing page visuals and text.
 *   **Hero Section**: Update the main headline ("I'm Ayaan...") and subtext.
 *   **Availability**: Toggle your "Open to Work" status.
@@ -69,12 +71,16 @@ Manage the landing page visuals and text.
 ### About
 **URL**: `/admin/about`
 
+![About Admin](images/desktop-dark-about.png)
+
 Manage your biography and skills.
 *   **Bio**: Markdown-supported text area for your introduction.
 *   **Skills**: Add or remove technologies (e.g., React, Node.js) displayed in the skills grid.
 
 ### Projects
 **URL**: `/admin/projects`
+
+![Projects Admin](images/desktop-dark-projects.png)
 
 Manage your portfolio case studies.
 *   **List View**: See all active projects.
@@ -87,6 +93,8 @@ Manage your portfolio case studies.
 ### Blogs
 **URL**: `/admin/blogs`
 
+![Blogs Admin](images/desktop-dark-blogs.png)
+
 Manage technical articles and thoughts.
 *   **Editor**: Markdown-based editor with preview.
 *   **Tags**: Categorize posts for easier filtering.
@@ -94,6 +102,8 @@ Manage technical articles and thoughts.
 
 ### Gallery
 **URL**: `/admin/gallery`
+
+![Gallery Admin](images/desktop-dark-gallery.png)
 
 Upload and manage certifications, photos, or awards.
 *   **Upload**: Drag-and-drop interface for images.
@@ -127,10 +137,12 @@ Manage the website footer and external links.
 ### Contact
 **URL**: `/admin/contact`
 
-View and manage incoming messages.
-*   **Inbox**: Read messages sent via the contact form.
-*   **Status**: Mark messages as Read/Unread.
-*   **Delete**: Remove spam or processed inquiries.
+![Contact Admin](images/desktop-dark-contact.png)
+
+View and manage incoming messages, and configure routing.
+*   **Inbox**: Read messages sent via the contact form in a chat-style interface.
+*   **Webhook Dual Routing**: Toggle n8n webhook routing and push notifications side-by-side. Forward entries to both services simultaneously.
+*   **Message Details**: Check sender metadata (timestamps, IP addresses, browser specs) to identify spam.
 
 ---
 
@@ -139,10 +151,9 @@ View and manage incoming messages.
 ### Themes
 **URL**: `/admin/themes`
 
-Control the visual appearance of the portfolio.
-
 ![Theme Editor](https://github.com/aiyu-ayaan/Aiyu/blob/master/docs/images/admin-themes.png?raw=true)
 
+Control the visual appearance of the portfolio.
 *   **Preset Themes**: Select from built-in high-quality themes:
     *   **Dracula**, **Nord**, **Cyberpunk**
     *   **Gruvbox**, **Solarized**, **Catppuccin**
@@ -156,12 +167,31 @@ Configure the GitHub integration.
 *   **Username**: Set the GitHub username to fetch stats from.
 *   **Token**: (Optional) Personal Access Token for higher rate limits.
 
+### Task Scheduler (Cron Jobs)
+**URL**: `/admin/config/crons`
+
+Visual control panel for automated background tasks.
+*   **Maintenance Workflows**: Control automatic unreferenced upload file cleaning and legacy image-to-WebP conversion.
+*   **Visual Cron Builder**: Simple UI allows choosing standard intervals, while real-time text translations display the exact meaning of the cron expression.
+*   **Webhook Tasks**: Add your own custom webhook tasks with full execution logs (timestamps, return responses, and success metrics).
+
+### Notification Integrations
+**URL**: `/admin/config/notification`
+
+Unified alert dispatcher to route critical site triggers to personal push apps.
+*   **Supported Channels**:
+    *   **ntfy**: Custom server, topics, and optional tokens.
+    *   **Telegram**: Bot tokens and Chat IDs.
+    *   **Discord**: Webhooks with full embed formatting.
+*   **Connection Validation**: Real-time validation tests to check routes instantly.
+*   **Triggers**: Hook alert dispatches to new contact form messages.
+
 ### Config
 **URL**: `/admin/config`
 
 General site-wide settings.
 *   **SEO**: Global meta tags and descriptions.
-*   **Analytics**: Google Analytics ID configuration.
+*   **AdSense Injector**: Safely inject Google AdSense monetization tags into headers with dashboard script validation.
 *   **Feature Flags**: Enable/disable major sections of the site globally.
 
 ### Database
@@ -182,7 +212,7 @@ Manage your data.
 
 ---
 
-**Last Updated**: December 2025 • **Version**: 1.0.0
+**Last Updated**: May 2026 • **Version**: 3.10.0
 
 ---
 

@@ -332,6 +332,63 @@ Configure site-wide settings:
 - Enable/disable contact form
 - "Open to Work" status
 
+### 🔔 Notification Settings
+
+**Path**: Admin Panel → Config → Notification Integration (`/admin/config/notification`)
+
+Configure unified alerts for system actions (like new contact form submissions).
+
+#### Global Configuration
+- **Master Switch**: Toggle notifications globally.
+- **Trigger Triggers**: Link notification dispatches to new contact form messages (`notifyOnContactMessage`).
+
+#### Integration Channels
+1. **ntfy.sh (Push Notifications)**:
+   - Configure Server URL (default: `https://ntfy.sh`)
+   - Specify custom Topic for instant phone/desktop notifications
+   - Optional security/bearer Token for protected servers
+2. **Telegram Bot Integration**:
+   - Bot Token: Secure token generated via BotFather
+   - Chat ID: Target group or personal chat identifier
+   - Formats alerts elegantly using Markdown
+3. **Discord Webhooks**:
+   - Webhook URL: Instantly route alerts to your Discord channels
+   - Generates visually appealing embedded cards containing the sender name, email, and message snippet
+
+---
+
+### ⏰ Task Scheduler (Cron Jobs)
+
+**Path**: Admin Panel → Config → Task Scheduler (`/admin/config/crons`)
+
+Orchestrate system-defined background processes and user-defined API integration hooks.
+
+#### Core Engine Features
+- **Ticking Scheduler**: A continuous 60-second background ticker loops and matches active schedules.
+- **Visual Cron Builder**: Simple selector interface to construct schedules (Every X Minutes, Hourly, Daily, Weekly, Monthly) without manual cron syntax input.
+- **Expression Translation**: Real-time parser translates cron strings (e.g. `*/15 * * * *`) into human-readable text like "Every 15 minutes".
+
+#### Maintenance Tasks (System Defined)
+- **Unreferenced Upload Cleaner**: Scans file uploads and purges orphans not linked to projects or blogs.
+- **Legacy Image WebP Converter**: Scans uploads for heavy PNG/JPG files, auto-optimizes to compressed WebP, updates all model assets, and purges source files.
+
+#### Custom Webhook Hooks (User Defined)
+- Register API hooks to fire on specific intervals.
+- Specify target Method (POST, GET, PUT) and Webhook Endpoint.
+- **Execution Logs**: Retain exact timestamp, success status, and detailed return strings for every scheduled run.
+
+---
+
+### 📺 Google AdSense Script Injection
+
+**Path**: Admin Panel → Config → Global Settings (or Dashboard Header Status)
+
+Incorporate AdSense monetization into your portfolio safely.
+- **Script Injector**: Enter your AdSense script tag to dynamically insert it across all public page headers.
+- **Script Validation Status**: Header preview panel displays script code safely and logs live injection status.
+
+---
+
 ### Header Configuration
 
 **Path**: Admin Panel → Config → Header
