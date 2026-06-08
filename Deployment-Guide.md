@@ -123,7 +123,42 @@ npm run docker:verify
 npm run docker:logs
 ```
 
-### Step 5: Setup Nginx Reverse Proxy
+### Step 4b: HTTPS/SSL Setup (Port 443) in Docker (Recommended)
+
+The Docker Compose configuration includes a built-in Nginx reverse proxy that supports SSL/TLS termination on port 443.
+
+To configure HTTPS in your Docker deployment:
+
+1. **Generate or Provide SSL Certificates**:
+   - **For Local Testing/Development**: Run the helper script to generate a self-signed certificate:
+     - On Windows (PowerShell):
+       ```powershell
+       powershell -ExecutionPolicy Bypass -File scripts/generate-certs.ps1
+       ```
+     - On Linux/macOS (Bash):
+       ```bash
+       chmod +x scripts/generate-certs.sh
+       ./scripts/generate-certs.sh
+       ```
+   - **For Production with Cloudflare (Full / Full Strict)**:
+     - Generate a **Cloudflare Origin CA Certificate** in your Cloudflare dashboard (SSL/TLS → Origin Server → Create Certificate).
+     - Save the Certificate text as `certs/fullchain.pem`.
+     - Save the Private Key text as `certs/privkey.pem`.
+   - **For Production with Let's Encrypt**:
+     - Copy your generated certificate files (`fullchain.pem` and `privkey.pem`) into the `./certs` directory.
+
+2. **Configure Environment Variables**:
+   In your `.env` file, ensure you set the HTTPS port:
+   ```env
+   NGINX_HTTPS_PORT=443
+   ```
+
+3. **Deploy**:
+   Run the containers using `npm run docker:up`. Nginx will start on ports 80 and 443, automatically redirecting all standard HTTP traffic to HTTPS while maintaining internal health checks.
+
+---
+
+### Step 5: Setup Nginx Reverse Proxy (Traditional Hosting / No Docker Nginx)
 
 ```bash
 # Install Nginx
