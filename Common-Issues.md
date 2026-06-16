@@ -59,31 +59,37 @@ This populates the database with initial data including home content, sample pro
    npm run docker:up
    ```
 
-### MongoDB Connection Failed
+### PostgreSQL Connection Failed
 
-**Problem**: "MongoServerError: Authentication failed"
+**Problem**: "PrismaClientInitializationError" / "Can't reach database server"
 
 **Solutions**:
 
 1. **Verify credentials match**:
-   - Password in `MONGODB_URI` must match `MONGO_ROOT_PASSWORD`
-   - Username in `MONGODB_URI` must match `MONGO_ROOT_USERNAME`
+   - Password in `DATABASE_URL` must match `POSTGRES_PASSWORD`
+   - Host must be `postgres` inside Docker Compose, `localhost` for host-based dev
 
 2. **Example correct configuration**:
    ```env
-   MONGO_ROOT_USERNAME=admin
-   MONGO_ROOT_PASSWORD=mypassword123
-   MONGODB_URI=mongodb://admin:mypassword123@mongodb:27017/aiyu?authSource=admin
+   POSTGRES_USER=aiyu
+   POSTGRES_PASSWORD=mypassword123
+   POSTGRES_DB=aiyu
+   DATABASE_URL=postgresql://aiyu:mypassword123@postgres:5432/aiyu?schema=public
    ```
 
-3. **Restart MongoDB**:
+3. **Restart Postgres**:
    ```bash
-   docker restart aiyu-mongodb
+   docker restart aiyu-postgres
    ```
 
-4. **Check MongoDB logs**:
+4. **Check Postgres logs**:
    ```bash
-   docker logs aiyu-mongodb
+   docker logs aiyu-postgres
+   ```
+
+5. **Apply pending migrations** (if the container booted but the schema is missing):
+   ```bash
+   npx prisma migrate deploy
    ```
 
 ### npm install Fails
@@ -153,6 +159,9 @@ This populates the database with initial data including home content, sample pro
    ```env
    JWT_SECRET=your_64_character_secret
    ```
+   If it's missing entirely, the app won't start at all (it throws at
+   import time rather than falling back to an insecure default) — check
+   `npm run docker:logs` for `JWT_SECRET environment variable must be set`.
 
 3. **Restart application**:
    ```bash
@@ -213,13 +222,15 @@ This populates the database with initial data including home content, sample pro
 
 **Solutions**:
 
-1. **Check file size** (max 5MB):
+1. **Check file size** (max 10MB, enforced in `src/utils/fileValidation.js`):
    - Compress images before upload
    - Use online tools like TinyPNG
 
 2. **Verify file format**:
-   - Supported: JPEG, PNG, WebP, HEIC
-   - Convert unsupported formats
+   - Supported: JPEG, PNG, WebP, GIF, HEIC/HEIF
+   - SVG is intentionally rejected (XSS risk via inline scripts)
+   - Validation checks the file's magic bytes, not just its extension —
+     a renamed file with the wrong content will be rejected
 
 3. **Check permissions**:
    ```bash
@@ -318,7 +329,7 @@ This populates the database with initial data including home content, sample pro
 1. **Check environment variables**:
    ```bash
    # Verify all required vars are set
-   echo $MONGODB_URI
+   echo $DATABASE_URL
    echo $JWT_SECRET
    ```
 
@@ -590,29 +601,29 @@ This populates the database with initial data including home content, sample pro
 
 ### Database Connection Timeout
 
-**Problem**: "MongoServerSelectionError: connect ETIMEDOUT"
+**Problem**: "Can't reach database server" / connection refused
 
 **Solutions**:
 
-1. **Check MongoDB is running**:
+1. **Check Postgres is running**:
    ```bash
-   docker ps | grep mongodb
+   docker ps | grep postgres
    ```
 
-2. **Increase timeout**:
+2. **Tune the connection pool/timeout** via the `DATABASE_URL` query string:
    ```env
-   MONGODB_URI=mongodb://...?serverSelectionTimeoutMS=5000
+   DATABASE_URL=postgresql://aiyu:PASSWORD@postgres:5432/aiyu?schema=public&connection_limit=10&pool_timeout=20
    ```
 
 3. **Check network**:
    ```bash
    docker network ls
-   docker network inspect aiyu_backend
+   docker network inspect aiyu_aiyu-network
    ```
 
-4. **Restart MongoDB**:
+4. **Restart Postgres**:
    ```bash
-   docker restart aiyu-mongodb
+   docker restart aiyu-postgres
    ```
 
 ### Data Not Persisting
@@ -624,25 +635,24 @@ This populates the database with initial data including home content, sample pro
 1. **Verify volumes**:
    ```bash
    docker volume ls
-   docker volume inspect aiyu_mongodb_data
+   docker volume inspect aiyu_postgres_data
    ```
 
 2. **Check docker-compose.yml**:
    ```yaml
    volumes:
-     - mongodb_data:/data/db
-   
+     - postgres_data:/var/lib/postgresql/data
+
    volumes:
-     mongodb_data:  # Must be defined
+     postgres_data:  # Must be defined
    ```
 
 3. **Backup and restore**:
    ```bash
-   # Export data
-   curl http://localhost:3000/api/admin/export > backup.json
-   
-   # Reimport after fix
-   # Use admin panel import feature
+   # Export data (zip with data.json + uploads)
+   curl --cookie "session=<value>" http://localhost:3000/api/admin/export -o backup.zip
+
+   # Reimport after fix — use Admin Panel → Database → Import
    ```
 
 ## ❓ FAQ
@@ -673,10 +683,16 @@ Yes! Use the theme editor or modify the code:
 
 ### Can I use a different database?
 
-MongoDB is required. But you can use:
-- **Local MongoDB**: For development
-- **MongoDB Atlas**: Free cloud hosting
+PostgreSQL is required (the schema is defined in `prisma/schema.prisma`
+with Postgres-specific features like `tsvector` full-text search). You
+can run it:
+- **Local PostgreSQL**: For development
+- **Managed Postgres**: Neon, Supabase, Vercel Postgres, RDS, etc.
 - **Self-hosted**: Docker or traditional install
+
+Switching to a different database engine (MySQL, SQLite, MongoDB) would
+require rewriting the schema and the raw SQL in `global-search/route.js`
+— not a drop-in change.
 
 ### How often should I backup?
 

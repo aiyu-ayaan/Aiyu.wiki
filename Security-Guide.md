@@ -91,221 +91,209 @@ Checks:
 
 ## 🔐 Authentication Security
 
-### JWT Token Security
+### JWT Token Security (`src/lib/auth.js`)
 
 **Token Generation**:
 ```javascript
 import { SignJWT } from 'jose';
 
-const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey) {
+  throw new Error('JWT_SECRET environment variable must be set');
+}
+const key = new TextEncoder().encode(secretKey);
 
-async function createToken(payload) {
-  const token = await new SignJWT(payload)
+export async function encrypt(payload) {
+  return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('24h')
-    .sign(secret);
-  
-  return token;
+    .sign(key);
 }
 ```
+
+**Important**: there is **no fallback secret**. If `JWT_SECRET` is unset,
+the app throws at import time rather than starting with a guessable
+default — a previous version of this code fell back to a hardcoded
+literal, which would have let anyone forge admin sessions. Always set a
+strong, random `JWT_SECRET` (64+ hex characters) before deploying.
 
 **Token Verification**:
 ```javascript
 import { jwtVerify } from 'jose';
 
-async function verifyToken(token) {
+export async function decrypt(input) {
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(input, key, { algorithms: ['HS256'] });
     return payload;
-  } catch (error) {
-    throw new Error('Invalid token');
+  } catch {
+    return null;
   }
 }
 ```
+The algorithm is explicitly pinned to `HS256` on verification, so a
+forged token with `alg: none` or a different algorithm is rejected.
 
-### Password Security
+### Admin Credential Security
 
-**Hashing** (bcrypt with salt rounds):
+There's no per-user table or password hashing library in this codebase —
+the admin account is a single set of credentials compared directly
+against `ADMIN_USERNAME`/`ADMIN_PASSWORD` environment variables
+(`src/lib/auth.js`):
+
 ```javascript
-import bcrypt from 'bcryptjs';
-
-async function hashPassword(password) {
-  const salt = await bcrypt.genSalt(10);
-  return bcrypt.hash(password, salt);
-}
-
-async function verifyPassword(password, hash) {
-  return bcrypt.compare(password, hash);
+if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) {
+  // issue session
 }
 ```
 
-**Password Requirements**:
-- Minimum 12 characters
-- At least one uppercase letter
-- At least one lowercase letter
-- At least one number
-- At least one special character
+Because there's no hashing, the strength of this check depends entirely
+on **how strong and secret `ADMIN_PASSWORD` is** and on protecting `.env`
+from exposure. Recommendations:
+- Minimum 12 characters, mixed case + numbers + symbols
+- Treat `.env`/`.env.production` as secrets — never commit them, restrict file permissions
+- Rotate `ADMIN_PASSWORD` and `JWT_SECRET` together if you suspect either leaked
 
-**Validation**:
-```javascript
-const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{12,}$/;
-
-function isPasswordStrong(password) {
-  return passwordRegex.test(password);
-}
-```
+API keys/tokens that *are* compared this way elsewhere
+(`src/lib/blogApiAuth.js`) use `crypto.timingSafeEqual` against a SHA-256
+hash for the bearer-token variant, to avoid timing side-channels.
 
 ### Session Security
 
-- **HttpOnly Cookies**: Prevent XSS attacks
+- **HttpOnly Cookies**: Prevent JS/XSS access to the session cookie
 - **Secure Flag**: HTTPS only in production
-- **SameSite**: Prevent CSRF attacks
-- **Short Expiry**: 24-hour sessions
+- **SameSite=strict**: Prevent CSRF
+- **24-hour expiry**, matching the JWT's `setExpirationTime('24h')`
 
+Actual implementation (`src/lib/auth.js`):
 ```javascript
-cookies().set('auth-token', token, {
+(await cookies()).set('session', session, {
+  expires,
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
-  maxAge: 86400, // 24 hours
-  path: '/',
 });
 ```
+The same flags are applied on logout (clearing the cookie), so a stale
+cookie can't be replayed cross-site either.
 
 ## 🛡️ API Security
 
 ### Rate Limiting
 
-Prevent brute force and DDoS attacks.
+There's no `express-rate-limit` dependency in this codebase — rate
+limiting is a small custom in-memory implementation spread across three
+files:
 
 ```javascript
-import rateLimit from 'express-rate-limit';
+// src/middleware/auth.js — sliding-window limiter used by e.g. the
+// uploads route. Per-identifier arrays, hard-capped at 5000 tracked
+// identifiers so a flood of distinct IPs can't grow the Map unbounded.
+export function checkRateLimit(identifier, maxRequests = 10, windowMs = 60000) { /* ... */ }
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP',
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// src/lib/trafficControl.js — request-count + concurrency limiting for
+// public routes, also hard-capped per bucket.
+export function reserveRequestSlot(name, clientId, options) { /* ... */ }
+
+// src/lib/upstreamControl.js — circuit breaker + fetchWithTimeout for
+// outbound calls (AI providers), keyed by a small fixed set of service
+// names, not user input.
+export async function runWithCircuitBreaker(name, operation, options) { /* ... */ }
 ```
 
-**Per-Endpoint Limits**:
-- **Login**: 5 attempts per 15 minutes
-- **Contact Form**: 5 submissions per hour
-- **Blog API**: 50 requests per hour
-- **Public API**: 100 requests per 15 minutes
+Tune via env vars: `PUBLIC_ROUTE_RATE_LIMIT`, `PUBLIC_ROUTE_WINDOW_MS`,
+`PUBLIC_ROUTE_MAX_CONCURRENT`, `UPSTREAM_BREAKER_FAILURE_THRESHOLD`,
+`UPSTREAM_BREAKER_RESET_MS`.
+
+Since this state lives in process memory, it resets on every restart/
+deploy and is **per-instance** if you ever scale to multiple app
+containers — fine for a single-instance portfolio, but not a substitute
+for a shared store (Redis) if you horizontally scale.
 
 ### API Key Security
 
-**Blog API Key**:
+Two independent mechanisms protect the external Blog API
+(`src/lib/blogApiAuth.js`):
+
 ```javascript
-export async function POST(request) {
+// 1. Static key via header, compared against env (or JWT_SECRET as fallback)
+export function validateExternalApiKey(request) {
   const apiKey = request.headers.get('x-api-key');
-  
-  if (!apiKey || apiKey !== process.env.BLOG_API_KEY) {
-    return Response.json(
-      { success: false, error: 'Unauthorized' },
-      { status: 401 }
-    );
-  }
-  
-  // Process request
+  const validApiKey = process.env.BLOG_API_KEY || process.env.JWT_SECRET;
+  return Boolean(apiKey && validApiKey && apiKey === validApiKey);
 }
+
+// 2. Per-token bearer auth: SHA-256 hash compared with crypto.timingSafeEqual
+// against a hash stored in Config.blogApiTokenHash (admin-issued, revocable)
+export async function validateBearerBlogToken(request) { /* ... */ }
 ```
 
 **Key Rotation**:
 ```bash
-# Generate new API key
+# Generate new static API key
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
-# Update in .env
-BLOG_API_KEY=new_generated_key
-
-# Restart application
-npm run docker:restart
+# Update BLOG_API_KEY in .env, then restart
+npm run docker:down && npm run docker:up
 ```
+The bearer-token variant can be rotated from the admin panel without a
+restart, since it's looked up from the database per request.
 
 ### Input Validation
 
-**Sanitize all inputs**:
+There's no `validator` package dependency — input checks are done
+ad-hoc per route/form (required fields, length checks, Prisma's own
+column types). If you add new user-facing forms, validate at the API
+boundary before writing to the database, e.g.:
+
 ```javascript
-import validator from 'validator';
-
-function validateEmail(email) {
-  return validator.isEmail(email);
-}
-
-function sanitizeInput(input) {
-  return validator.escape(input);
-}
-
-function validateProjectData(data) {
-  const errors = {};
-  
-  if (!data.title || data.title.length < 3) {
-    errors.title = 'Title must be at least 3 characters';
-  }
-  
-  if (data.email && !validateEmail(data.email)) {
-    errors.email = 'Invalid email format';
-  }
-  
-  return { isValid: Object.keys(errors).length === 0, errors };
+if (!data.title || data.title.length < 3) {
+  return NextResponse.json({ error: 'Title must be at least 3 characters' }, { status: 400 });
 }
 ```
 
-### CORS Configuration
+### Cross-Origin Requests
 
-```javascript
-// next.config.mjs
-const nextConfig = {
-  async headers() {
-    return [
-      {
-        source: '/api/:path*',
-        headers: [
-          { key: 'Access-Control-Allow-Origin', value: process.env.NEXT_PUBLIC_BASE_URL },
-          { key: 'Access-Control-Allow-Methods', value: 'GET,POST,PUT,DELETE' },
-          { key: 'Access-Control-Allow-Headers', value: 'Content-Type,Authorization' },
-        ],
-      },
-    ];
-  },
-};
-```
+There's no explicit CORS configuration in `next.config.mjs` — API
+routes are same-origin by default (no `Access-Control-Allow-Origin`
+header is set), so browser-based cross-site requests are blocked by the
+browser itself. The external Blog API is the intentional exception,
+authenticated via the API key mechanisms above rather than CORS.
 
 ## 🔒 Security Headers
 
-### Content Security Policy
+### Content Security Policy (actual, `next.config.mjs`)
 
 ```javascript
-const csp = `
-  default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline';
-  img-src 'self' data: https:;
-  font-src 'self' data:;
-  connect-src 'self' https://api.github.com;
-  frame-ancestors 'none';
-  base-uri 'self';
-  form-action 'self';
-`;
+const cspDirectives = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googlesyndication.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https: http:",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "connect-src 'self' https://*.githubusercontent.com https://api.github.com https://www.google-analytics.com https://pagead2.googlesyndication.com",
+  "frame-src 'self' https://pagead2.googlesyndication.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+];
 
-export async function middleware(request) {
-  const response = NextResponse.next();
-  
-  response.headers.set('Content-Security-Policy', csp.replace(/\s+/g, ' ').trim());
-  response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-XSS-Protection', '1; mode=block');
-  response.headers.set('Referrer-Policy', 'origin-when-cross-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  
-  return response;
-}
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: cspDirectives.join('; ') },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+];
 ```
+
+Applied via the `headers()` function in `next.config.mjs` to every public
+HTML route — there's no separate Edge middleware doing this, it's
+configured declaratively in Next's own config. `script-src` allows
+`unsafe-inline`/`unsafe-eval` because of third-party ad/analytics scripts
+(AdSense, Google Analytics); if you remove those integrations you can
+tighten this directive.
 
 ### Nginx Security Headers
 
@@ -447,43 +435,46 @@ crontab -e
 
 ## 🔐 Database Security
 
-### MongoDB Security
+### PostgreSQL Security
 
 ```yaml
-# docker-compose.yml
-mongodb:
-  image: mongo:6.0
+# docker-compose.yml (actual)
+postgres:
+  image: postgres:17-alpine
   environment:
-    MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
-    MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-  networks:
-    - backend  # Isolated network
+    POSTGRES_USER: ${POSTGRES_USER:-aiyu}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB:-aiyu}
   volumes:
-    - mongodb_data:/data/db
-    - ./mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+    - postgres_data:/var/lib/postgresql/data
+  networks:
+    - aiyu-network
+  mem_limit: ${POSTGRES_MEMORY_LIMIT:-512m}
 ```
 
-**Network Isolation**:
-```yaml
-networks:
-  backend:
-    driver: bridge
-    internal: true  # No external access
-  frontend:
-    driver: bridge
-```
+Postgres has no published port in the default Compose stack — only the
+`app` service can reach it over the internal `aiyu-network`. If you need
+host access for `psql`/Prisma Studio, uncomment the `ports:` mapping in
+`docker-compose-dev.yml` rather than exposing it in production.
 
 ### Backup Security
 
 ```bash
+# Plain Postgres dump
+docker exec aiyu-postgres pg_dump -U aiyu aiyu > backup.sql
+
 # Encrypted backup
-mongodump --uri="$MONGODB_URI" --archive | \
-  openssl enc -aes-256-cbc -salt -out backup.enc -k "$BACKUP_PASSWORD"
+docker exec aiyu-postgres pg_dump -U aiyu aiyu | \
+  openssl enc -aes-256-cbc -salt -pbkdf2 -out backup.sql.enc -k "$BACKUP_PASSWORD"
 
 # Restore
-openssl enc -aes-256-cbc -d -in backup.enc -k "$BACKUP_PASSWORD" | \
-  mongorestore --uri="$MONGODB_URI" --archive
+openssl enc -aes-256-cbc -d -pbkdf2 -in backup.sql.enc -k "$BACKUP_PASSWORD" | \
+  docker exec -i aiyu-postgres psql -U aiyu -d aiyu
 ```
+
+Or use the app's own export/import (Admin Panel → Database), which
+produces a single zip with `data.json` + `public/uploads/` — simpler to
+restore and includes uploaded files, not just rows.
 
 ## 🔑 Secrets Management
 
@@ -504,10 +495,10 @@ openssl enc -aes-256-cbc -d -in backup.enc -k "$BACKUP_PASSWORD" | \
 
 ### Secret Rotation Schedule
 
-- **JWT Secret**: Every 90 days
+- **JWT Secret**: Every 90 days (note: rotating it invalidates all active admin sessions immediately)
 - **API Keys**: Every 90 days
 - **Admin Password**: Every 180 days
-- **MongoDB Password**: Every 180 days
+- **Postgres Password**: Every 180 days
 
 **Rotation Script**:
 ```bash
@@ -516,7 +507,7 @@ echo "Generating new secrets..."
 
 echo "JWT_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")"
 echo "BLOG_API_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
-echo "MONGO_ROOT_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
+echo "POSTGRES_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")"
 ```
 
 ## 🛡️ Firewall Configuration
@@ -672,7 +663,7 @@ sudo fail2ban-client status
 - **[OWASP Top 10](https://owasp.org/www-project-top-ten/)**
 - **[Docker Security Best Practices](https://docs.docker.com/engine/security/)**
 - **[Next.js Security](https://nextjs.org/docs/advanced-features/security-headers)**
-- **[MongoDB Security](https://docs.mongodb.com/manual/security/)**
+- **[PostgreSQL Security](https://www.postgresql.org/docs/current/security.html)**
 
 ---
 
