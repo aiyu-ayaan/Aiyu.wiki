@@ -8,22 +8,32 @@ All configuration is managed through environment variables in the `.env` file.
 
 ### Core Configuration
 
-#### MongoDB Settings
+#### PostgreSQL Settings
 
 ```env
-# MongoDB Connection String
-MONGODB_URI=mongodb://admin:YOUR_PASSWORD@mongodb:27017/aiyu?authSource=admin
+# Prisma reads DATABASE_URL directly.
+DATABASE_URL=postgresql://aiyu:YOUR_PASSWORD@postgres:5432/aiyu?schema=public
 
-# MongoDB Root Credentials (for Docker)
-MONGO_ROOT_USERNAME=admin
-MONGO_ROOT_PASSWORD=YOUR_SECURE_PASSWORD
+# Consumed by the Docker Compose Postgres service to provision the
+# role/database on first boot — must stay in sync with DATABASE_URL.
+POSTGRES_USER=aiyu
+POSTGRES_PASSWORD=YOUR_SECURE_PASSWORD
+POSTGRES_DB=aiyu
+POSTGRES_PORT=5432
+
+# Optional pgAdmin (docker-compose-dev.yml only)
+PGADMIN_DEFAULT_EMAIL=admin@aiyu.local
+PGADMIN_DEFAULT_PASSWORD=YOUR_SECURE_PASSWORD
+PGADMIN_PORT=5050
 ```
 
 **Notes**:
-- For Docker: Use `mongodb` as hostname
-- For local: Use `localhost` or `127.0.0.1`
-- Password in `MONGODB_URI` must match `MONGO_ROOT_PASSWORD`
-- Use strong, randomly generated passwords (32+ characters)
+- Inside Docker Compose: use `postgres` as hostname
+- For host-based dev: use `localhost`
+- Password in `DATABASE_URL` must match `POSTGRES_PASSWORD`
+- Use strong, randomly generated passwords (24+ characters)
+- Connection pool size/timeout can be tuned via the `DATABASE_URL` query
+  string, e.g. `...?connection_limit=10&pool_timeout=20`
 
 #### Admin Authentication
 
@@ -87,92 +97,90 @@ NEXT_PUBLIC_N8N_WEBHOOK_URL=https://your-n8n-instance.com/webhook/contact
 3. Configure email notifications in n8n
 4. Add URL to `.env` file
 
-#### Gemini AI (Neural Core)
+#### AI Neural Core (Gemini / Groq / OpenRouter)
 
-```env
-# Google Gemini API Key (for intelligent content generation)
-GEMINI_API_KEY=your_gemini_api_key_here
-```
+Unlike the other integrations, AI provider keys are **not** set via `.env`.
+They're entered in the Admin Panel (Admin → AI Neural Core) and stored
+AES-256 encrypted in the `Config` table (`encryptedGeminiApiKey`,
+`encryptedGroqApiKey`, `encryptedOpenRouterApiKey`), decrypted in-memory only
+when a request needs them.
 
-**How to get Gemini API Key**:
+**How to get a Gemini API Key**:
 1. Visit [Google AI Studio](https://aistudio.google.com/)
 2. Create or sign in to your account
 3. Click "Get API key"
-4. Copy the key and add it to `.env` as `GEMINI_API_KEY`
+4. Paste it into Admin Panel → AI Neural Core → Gemini API Key
 
 #### GitHub Integration
 
 ```env
-# GitHub Personal Access Token (for repository statistics)
+# GitHub Personal Access Token — used as a fallback for repository
+# statistics if no token is configured in the admin panel (Admin → GitHub).
 GITHUB_TOKEN=ghp_your_personal_access_token
-
-# GitHub Username (for fetching repositories)
-GITHUB_USERNAME=your-github-username
 ```
 
-**How to get GitHub Token**:
+**How to get a GitHub Token**:
 1. Go to GitHub Settings → Developer settings → Personal access tokens
 2. Generate new token (classic)
 3. Select scopes: `public_repo`, `read:user`
-4. Copy token and add to `.env`
+4. Either add it to `.env` as `GITHUB_TOKEN`, or save it via Admin Panel → GitHub (DB-stored token takes precedence)
 
 ### Docker Configuration
 
 ```env
-# Docker MongoDB Configuration (docker-compose.yml)
-MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME}
-MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
-MONGO_INITDB_DATABASE=aiyu
+# Docker PostgreSQL Configuration (docker-compose.yml / docker-compose-dev.yml)
+POSTGRES_USER=aiyu
+POSTGRES_PASSWORD=YOUR_SECURE_PASSWORD
+POSTGRES_DB=aiyu
+POSTGRES_PORT=5432
 ```
 
-**Note**: These are automatically read from environment variables.
+**Note**: These are read by the Postgres container to provision the role/database on first boot, and are interpolated into `DATABASE_URL` for the `app` service.
 
 ## 🗄️ Database Configuration
 
-### MongoDB Collections
+### Prisma Models
 
-The application uses the following MongoDB collections:
+The application uses PostgreSQL via Prisma (`prisma/schema.prisma`):
 
-- `configs` - Global configuration settings
-- `projects` - Project portfolio items
-- `blogs` - Blog posts and articles
-- `gallery` - Gallery images and achievements
-- `messages` - Contact form submissions
-- `themes` - Custom theme configurations
-- `skills` - Skills and technologies
-- `experiences` - Work experience timeline
+- `Config` - Global configuration, theme settings, encrypted AI provider keys
+- `Project` / `Deployment` - Portfolio projects and live deployments
+- `Blog` - Blog posts and articles
+- `Gallery` - Gallery images and achievements
+- `ContactMessage` - Contact form submissions
+- `Theme` - Custom theme configurations
+- `About` / `Home` / `Header` - Singleton content blocks
+- `Social` - Social media links
+- `Cron` / `CronLog` / `CronEnv` - Task scheduler jobs, run history, encrypted secrets
+- `Ads`, `NotificationConfig`, `GitHub`, `AiLog` - Feature-specific settings/telemetry
 
 ### Database Indexes
 
-Automatically created indexes:
+Defined directly in `prisma/schema.prisma`, e.g.:
 
-```javascript
-// Projects
-{ slug: 1 }          // Unique
-{ tags: 1 }
-{ createdAt: -1 }
+```prisma
+// Blog
+@@index([published, createdAt])
+@@index([slug])
 
-// Blogs
-{ slug: 1 }          // Unique
-{ status: 1 }
-{ createdAt: -1 }
+// Project / Deployment
+@@index([displayOrder, year])
+@@index([slug])
 
-// Messages
-{ createdAt: -1 }
-{ read: 1 }
+// ContactMessage
+@@index([read, createdAt])
+@@index([email])
+
+// Theme
+slug String @unique
 ```
 
 ### Connection Pooling
 
-Default MongoDB connection settings:
+Prisma's connection pool is configured via the `DATABASE_URL` query string, not a separate config object:
 
-```javascript
-{
-  maxPoolSize: 10,
-  minPoolSize: 2,
-  serverSelectionTimeoutMS: 5000,
-  socketTimeoutMS: 45000,
-}
+```env
+DATABASE_URL=postgresql://aiyu:PASSWORD@postgres:5432/aiyu?schema=public&connection_limit=10&pool_timeout=20
 ```
 
 ## ⚙️ Application Configuration
@@ -334,123 +342,147 @@ Access via Admin Panel → Config → Footer
 
 ## 🔧 Next.js Configuration
 
-### next.config.mjs
+### next.config.mjs (actual, abridged)
 
 ```javascript
 const nextConfig = {
+  output: 'standalone', // disabled automatically on Windows / NEXT_DISABLE_STANDALONE=true
+  experimental: {
+    optimizeCss: true,
+    optimizePackageImports: ['framer-motion', 'lucide-react', 'react-icons', 'simple-icons', 'lodash-es', 'date-fns-tz'],
+    proxyClientMaxBodySize: '999mb', // backups with many images can exceed the 10MB default
+  },
   images: {
-    domains: ['localhost', 'yourdomain.com'],
+    unoptimized: false, // Sharp is installed, so optimization stays on
+    remotePatterns: [
+      { protocol: 'http', hostname: 'localhost' },
+      { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
+      { protocol: 'https', hostname: 'raw.githubusercontent.com' },
+      // + NEXT_PUBLIC_CDN_URL hostname, if set
+    ],
     formats: ['image/webp', 'image/avif'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
-  experimental: {
-    serverActions: true,
-  },
-  webpack: (config) => {
-    config.resolve.fallback = { fs: false, net: false, tls: false };
-    return config;
-  },
+  compress: true,
+  poweredByHeader: false,
 };
 ```
 
+Add additional remote image hosts via `remotePatterns` directly in `next.config.mjs` if you embed images from elsewhere.
+
 ## 🐳 Docker Configuration
 
-### docker-compose.yml
+### docker-compose.yml (production, abridged — see the real file for the full version)
 
 ```yaml
-version: '3.8'
-
 services:
-  app:
-    build: .
-    ports:
-      - "3000:3000"
+  postgres:
+    image: postgres:17-alpine
     environment:
-      - NODE_ENV=production
-      - MONGODB_URI=${MONGODB_URI}
-    depends_on:
-      - mongodb
+      POSTGRES_USER: ${POSTGRES_USER:-aiyu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-aiyu}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    image: aiyuayaan/aiyu:${APP_IMAGE_TAG:-latest}
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aiyu}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aiyu}?schema=public
+      RUN_MIGRATIONS: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     read_only: true
     tmpfs:
-      - /tmp:noexec,nosuid,nodev,size=512m
+      - /tmp:noexec,nosuid,nodev,mode=1777
 
-  mongodb:
-    image: mongo:6.0
-    environment:
-      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME}
-      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
-    volumes:
-      - mongodb_data:/data/db
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
 
 volumes:
-  mongodb_data:
+  postgres_data:
 ```
+
+> Use `docker-compose-local.yml` instead if you want the app built from
+> source (`build: { context: ., dockerfile: Dockerfile }`) rather than
+> pulling the published `aiyuayaan/aiyu` image.
 
 ## 📱 Image Optimization
 
-### Sharp Configuration
+### Sharp Configuration (as used in the AI captioning route)
 
 ```javascript
-{
-  quality: 80,
-  format: 'webp',
-  maxWidth: 1920,
-  maxHeight: 1080,
-  fit: 'inside',
-  withoutEnlargement: true
-}
+sharp(buffer)
+  .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
+  .jpeg({ quality: 80 })
+  .toBuffer();
 ```
 
-### Upload Limits
+`next/image` itself handles general page-image optimization automatically
+(WebP/AVIF, responsive `deviceSizes`/`imageSizes` from `next.config.mjs`).
+
+### Upload Limits (`src/utils/fileValidation.js`)
 
 ```javascript
-{
-  maxFileSize: 5 * 1024 * 1024, // 5MB
-  allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
-  maxFiles: 10
-}
+export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+export const ALLOWED_MIME_TYPES = [
+  'image/jpeg', 'image/png', 'image/webp',
+  'image/gif', 'image/heic', 'image/heif',
+];
 ```
+
+Validation checks the file's magic bytes, not just its extension/MIME
+header — SVG is intentionally excluded (XSS risk via inline `<script>`).
 
 ## 🔒 Security Configuration
 
 ### Rate Limiting
 
-```javascript
-{
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  skipSuccessfulRequests: false,
-  skipFailedRequests: false
-}
-```
+There's no `express-rate-limit` dependency — rate limiting is a small
+custom in-memory implementation:
 
-### CORS Configuration
+- `src/middleware/auth.js` (`checkRateLimit`) — per-identifier sliding
+  window, used by the uploads route, capped at 5000 tracked identifiers
+- `src/lib/trafficControl.js` (`reserveRequestSlot`) — public-route
+  concurrency + request-count limiting, configurable via
+  `PUBLIC_ROUTE_RATE_LIMIT`, `PUBLIC_ROUTE_WINDOW_MS`, `PUBLIC_ROUTE_MAX_CONCURRENT`
+- `src/lib/upstreamControl.js` — circuit breaker + `fetchWithTimeout` for
+  outbound calls to AI providers, configurable via
+  `UPSTREAM_BREAKER_FAILURE_THRESHOLD`, `UPSTREAM_BREAKER_RESET_MS`
 
-```javascript
-{
-  origin: process.env.NEXT_PUBLIC_BASE_URL,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true
-}
-```
-
-### Content Security Policy
+### Content Security Policy (actual, from `next.config.mjs`)
 
 ```javascript
-{
-  'default-src': ["'self'"],
-  'script-src': ["'self'", "'unsafe-eval'", "'unsafe-inline'"],
-  'style-src': ["'self'", "'unsafe-inline'"],
-  'img-src': ["'self'", 'data:', 'https:'],
-  'font-src': ["'self'", 'data:'],
-  'connect-src': ["'self'", 'https://api.github.com']
-}
+const cspDirectives = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googlesyndication.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https: http:",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "connect-src 'self' https://*.githubusercontent.com https://api.github.com https://www.google-analytics.com https://pagead2.googlesyndication.com",
+  "frame-src 'self' https://pagead2.googlesyndication.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+];
 ```
+
+Applied (along with HSTS, `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`) to all public HTML routes via the `headers()` function
+in `next.config.mjs` — there's no separate CORS middleware; API routes are
+same-origin only by default.
 
 ## 📝 Validation Rules
 
@@ -477,22 +509,27 @@ volumes:
 
 ## 🔄 Backup Configuration
 
-### Database Export
+### Database Export/Import
 
-```javascript
-{
-  exportPath: './backups',
-  includeCollections: ['projects', 'blogs', 'gallery', 'configs'],
-  format: 'json',
-  compress: true
-}
+There's no separate backup config object — backups are produced by the
+admin panel itself (`GET /api/admin/export`, `POST /api/admin/import`),
+which builds/reads a zip archive containing `data.json` plus everything
+under `public/uploads/`. Use:
+
+```
+Admin Panel → Database → Export   (download a zip)
+Admin Panel → Database → Import   (restore from a zip — full overwrite)
 ```
 
 ### Scheduled Backups
 
+Use the built-in Task Scheduler (Admin Panel → Cron Jobs) to hit the
+export endpoint on a schedule with a webhook task, or call it from an
+external cron with an authenticated session/`SEED_SECRET`-style token:
+
 ```bash
-# Cron job for daily backups
-0 2 * * * cd /path/to/app && npm run backup
+# Example: nightly export via external cron
+0 2 * * * curl -o backup-$(date +\%F).zip --cookie "session=<value>" https://yourdomain.com/api/admin/export
 ```
 
 ## 📊 Monitoring Configuration

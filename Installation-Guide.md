@@ -1,6 +1,6 @@
 # Installation Guide
 
-This guide will walk you through the process of installing and setting up the Portfolio Website project on your local machine or server.
+This guide will walk you through installing and setting up Aiyu on your local machine or server.
 
 ## 📋 Prerequisites
 
@@ -9,7 +9,7 @@ Before you begin, ensure you have the following installed:
 ### For Docker Installation (Recommended)
 - **Docker Engine**: 20.10+ ([Install Docker](https://docs.docker.com/get-docker/))
 - **Docker Compose**: v2.0+ (included with Docker Desktop)
-- **System Requirements**: 
+- **System Requirements**:
   - 2GB+ available RAM
   - 1 CPU core minimum
   - 5GB disk space
@@ -17,7 +17,7 @@ Before you begin, ensure you have the following installed:
 ### For Manual Installation
 - **Node.js**: 18.17+ or 20.0+ ([Download Node.js](https://nodejs.org/))
 - **npm**: 9.0+ (comes with Node.js)
-- **MongoDB**: 6.0+ running locally or remote instance ([MongoDB Installation](https://docs.mongodb.com/manual/installation/))
+- **PostgreSQL**: 17+ running locally, in Docker, or a managed instance ([PostgreSQL Downloads](https://www.postgresql.org/download/))
 
 ## 🐳 Docker Installation (Recommended)
 
@@ -43,13 +43,13 @@ cp .env.example .env
 **IMPORTANT**: Never use default passwords! Generate strong, random credentials:
 
 ```bash
-# Generate JWT Secret (64 characters)
+# Generate JWT Secret (64 bytes)
 node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(64).toString('hex'))"
 
-# Generate MongoDB Password (32 characters)
-node -e "console.log('MONGO_ROOT_PASSWORD=' + require('crypto').randomBytes(32).toString('hex'))"
+# Generate PostgreSQL Password (24 bytes)
+node -e "console.log('POSTGRES_PASSWORD=' + require('crypto').randomBytes(24).toString('hex'))"
 
-# Generate Blog API Key (32 characters)
+# Generate Blog API Key (32 bytes)
 node -e "console.log('BLOG_API_KEY=' + require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -58,16 +58,19 @@ node -e "console.log('BLOG_API_KEY=' + require('crypto').randomBytes(32).toStrin
 Edit `.env` and update these critical variables:
 
 ```env
-# MongoDB Configuration
-MONGODB_URI=mongodb://admin:YOUR_GENERATED_PASSWORD@mongodb:27017/aiyu?authSource=admin
-MONGO_ROOT_USERNAME=admin
-MONGO_ROOT_PASSWORD=YOUR_GENERATED_PASSWORD  # Must match password in MONGODB_URI!
+# PostgreSQL Configuration — Prisma reads DATABASE_URL; the POSTGRES_* vars
+# provision the Postgres container and must stay in sync with it.
+# Use host "postgres" inside Docker Compose, "localhost" for host-based dev.
+DATABASE_URL=postgresql://aiyu:YOUR_GENERATED_PASSWORD@postgres:5432/aiyu?schema=public
+POSTGRES_USER=aiyu
+POSTGRES_PASSWORD=YOUR_GENERATED_PASSWORD   # Must match the password in DATABASE_URL!
+POSTGRES_DB=aiyu
 
 # Admin Credentials
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=YourSecurePassword123!  # Change this! (min 12 chars)
 
-# JWT Secret (paste generated value)
+# JWT Secret (paste generated value) — the app refuses to start without this
 JWT_SECRET=your_64_character_generated_secret
 
 # Blog API Key (paste generated value)
@@ -84,15 +87,23 @@ NEXT_PUBLIC_N8N_WEBHOOK_URL=https://your-n8n-instance/webhook/contact
 ### Step 5: Build and Start the Application
 
 ```bash
-# Build with security hardening
+# Pull/build images per docker-compose.yml
 npm run docker:build
 
-# Start all services (app + MongoDB)
+# Start all services (app + Postgres + Nginx)
 npm run docker:up
 
 # View logs
 npm run docker:logs
 ```
+
+> Want to build the app image from source instead of pulling the published
+> one? Use `npm run docker:up:dev`, which runs `docker-compose-local.yml`
+> (has a local `build:` context) instead of the default `docker-compose.yml`.
+
+The app container runs `prisma migrate deploy` automatically on startup
+(`RUN_MIGRATIONS=true`), so the schema is created against your Postgres
+service — no manual migration step needed for Docker installs.
 
 ### Step 6: Verify Security (CRITICAL)
 
@@ -108,108 +119,85 @@ All security checks must pass! This verifies:
 
 ### Step 7: Seed Initial Data (REQUIRED - First Time Only)
 
-🚨 **CRITICAL STEP**: Before accessing the site, you MUST seed the database with initial data:
+🚨 **CRITICAL STEP**: Before the site has any content, seed the database.
+Log into the admin panel first ([http://localhost/admin](http://localhost/admin)
+with your `ADMIN_USERNAME`/`ADMIN_PASSWORD`) so a session cookie is set, then:
 
-**Option 1: Using Browser**
-1. Open your browser
-2. Navigate to: `http://localhost:3000/api/seed`
-3. Wait for response: `{"message": "Database seeded successfully"}`
-
-**Option 2: Using curl**
 ```bash
-curl http://localhost:3000/api/seed
+curl http://localhost/api/seed --cookie "session=<value-from-browser-devtools>"
 ```
+
+Or just visit `http://localhost/api/seed` in the same browser tab you're
+logged into the admin panel in.
 
 **What does this do?**
 This endpoint populates your database with:
 - ✅ Default home page content (name, roles, code snippets)
-- ✅ Sample projects with descriptions and links
+- ✅ Sample projects and deployments with descriptions and links
 - ✅ About section (bio, skills, experiences, education)
 - ✅ Header navigation links
 - ✅ Social media links
-- ✅ Initial configuration settings
+- ✅ Initial configuration (only if no `Config` row exists yet)
 
 **⚠️ IMPORTANT WARNINGS**:
-- **Run this ONLY ONCE** during initial setup
-- Running it again will **DELETE ALL YOUR DATA** and reset to defaults
-- If you accidentally run it again, restore from backup
-- After seeding, you can customize everything via Admin Panel
+- Running it again **deletes and re-creates** Projects/Deployments/About/Home/Header/Social
+- If you accidentally run it again, restore from an Admin Panel → Database export
+- After seeding, customize everything via the Admin Panel
 
 **Expected Response**:
 ```json
-{
-  "message": "Database seeded successfully"
-}
+{"success": true, "message": "Database seeded successfully"}
 ```
 
 **If you get an error**:
-- Verify MongoDB is running: `docker ps | grep mongodb`
-- Check database connection in logs: `npm run docker:logs`
-- Ensure `MONGODB_URI` is correct in `.env`
+- `401 Unauthorized` — you're not logged in and `SEED_SECRET` isn't set; see [Database Seeding](Database-Seeding)
+- Otherwise — verify Postgres is running: `docker ps | grep postgres`, check `npm run docker:logs`
 
 ### Step 8: Access Your Portfolio
 
-- **Main Site**: [http://localhost:3000](http://localhost:3000)
-- **Admin Panel**: [http://localhost:3000/admin](http://localhost:3000/admin)
-  - Username: `admin` (or your configured username)
-  - Password: Your `ADMIN_PASSWORD` from `.env`
+- **Main Site**: [http://localhost](http://localhost) (Nginx-proxied port 80 in the default Compose setup)
+- **Admin Panel**: [http://localhost/admin](http://localhost/admin)
+  - Username: your `ADMIN_USERNAME`
+  - Password: your `ADMIN_PASSWORD` from `.env`
 
-## 💻 Manual Installation
+## 💻 Manual Installation (host + Dockerized Postgres)
 
-If you prefer to run the project without Docker:
+If you prefer to run Next.js directly on your machine, with only Postgres in Docker:
 
 ### Step 1: Install Dependencies
 
 ```bash
-# Clone the repository
 git clone https://github.com/aiyu-ayaan/Aiyu.git
 cd Aiyu
-
-# Install Node.js dependencies
-npm install
+npm install   # postinstall runs `prisma generate`
 ```
 
-### Step 2: Setup MongoDB
-
-You need a running MongoDB instance. Choose one of the following options:
-
-#### Option A: Local MongoDB
+### Step 2: Start PostgreSQL
 
 ```bash
-# Install MongoDB Community Edition
-# https://docs.mongodb.com/manual/installation/
-
-# Start MongoDB service
-mongod --dbpath /path/to/your/data/directory
+# Spins up Postgres (+ optional pgAdmin) via docker-compose-dev.yml
+npm run db:up
 ```
 
-#### Option B: MongoDB Atlas (Cloud)
-
-1. Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
-2. Get your connection string
-3. Update `.env` file with the connection string
+Prefer a fully local install instead of Docker? Install
+[PostgreSQL 17](https://www.postgresql.org/download/) directly and create a
+database/role matching the `DATABASE_URL` below.
 
 ### Step 3: Configure Environment
 
 ```bash
-cp .env.example .env
+cp .env.example .env.local   # set DATABASE_URL host to "localhost"
 ```
 
-Update `.env` for local development:
-
 ```env
-# For LOCAL MongoDB (not Docker)
-MONGODB_URI=mongodb://localhost:27017/aiyu
+DATABASE_URL=postgresql://aiyu:YOUR_PASSWORD@localhost:5432/aiyu?schema=public
 
-# Admin Credentials
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=YourSecurePassword123!
 
-# Generate these with crypto
 JWT_SECRET=your_generated_jwt_secret
 BLOG_API_KEY=your_generated_blog_api_key
 
-# SEO Configuration
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 NEXT_PUBLIC_AUTHOR_NAME=Your Name
 ```
@@ -217,38 +205,36 @@ NEXT_PUBLIC_AUTHOR_NAME=Your Name
 ### Step 4: Generate Secure Secrets
 
 ```bash
-# Generate JWT Secret
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-
-# Generate Blog API Key
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"   # JWT_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # BLOG_API_KEY
 ```
 
-Copy the generated values into your `.env` file.
+Copy the generated values into your `.env.local` file.
 
-### Step 5: Run Development Server
+### Step 5: Apply the Database Schema
+
+```bash
+npx prisma migrate deploy
+```
+
+### Step 6: Run Development Server
 
 ```bash
 npm run dev
 ```
 
-The application will start at [http://localhost:3000](http://localhost:3000) with hot-reload enabled (Turbopack).
+The application starts at [http://localhost:3000](http://localhost:3000) with hot-reload enabled (Turbopack).
 
-### Step 6: Seed Initial Data (REQUIRED)
-
-🚨 **IMPORTANT**: Seed the database with initial data:
+### Step 7: Seed Initial Data (REQUIRED)
 
 ```bash
-# Start the dev server first
-npm run dev
-
-# Then in another terminal or browser, visit:
-curl http://localhost:3000/api/seed
+npm run db:seed
 ```
 
-**Expected Response**: `{"message": "Database seeded successfully"}`
+This seeds directly via Prisma — no login or running server required. See
+[Database Seeding](Database-Seeding) for the HTTP-endpoint alternative.
 
-### Step 7: Build for Production
+### Step 8: Build for Production
 
 ```bash
 npm run build
@@ -259,10 +245,10 @@ npm run start
 
 After installation, verify everything is working:
 
-1. **Seed the database**: Visit `http://localhost:3000/api/seed` and confirm success message
+1. **Seed the database**: `npm run db:seed` and confirm the success message
 2. **Access the main site**: [http://localhost:3000](http://localhost:3000)
 3. **Login to admin panel**: [http://localhost:3000/admin](http://localhost:3000/admin)
-4. **Check database connection**: View logs for MongoDB connection success
+4. **Check database connection**: `npm run db:studio` to browse data in Prisma Studio
 5. **Test image uploads**: Upload an image in the gallery section
 6. **Create a test project**: Add a project in the admin panel
 7. **Verify contact form**: Submit a test message
@@ -271,12 +257,12 @@ After installation, verify everything is working:
 
 Once installed, follow these steps to customize your portfolio:
 
-1. **Seed Database** (REQUIRED): Visit `http://localhost:3000/api/seed` to populate initial data
+1. **Seed Database** (REQUIRED): `npm run db:seed` to populate initial data
 2. **Login to Admin Panel**: Navigate to `/admin` and login with your credentials
 3. **Update Home Content**: Edit hero section, tagline, and "Open to Work" status
 4. **Configure About Page**: Add your biography, skills, and experience
 5. **Add Projects**: Create project entries with descriptions, images, and links
-6. **Setup GitHub Integration**: Add GitHub token to fetch repository statistics
+6. **Setup GitHub Integration**: Add a GitHub token to fetch repository statistics
 7. **Choose a Theme**: Select or customize a theme that matches your brand
 8. **Configure SEO**: Update meta tags, analytics, and sitemap settings
 9. **Setup Contact Form**: Configure n8n webhook (optional)
@@ -288,21 +274,29 @@ After installation, you can use these npm scripts:
 ```bash
 # Development
 npm run dev              # Start development server with Turbopack
-npm run build            # Build production bundle
-npm run start            # Start production server
-npm run lint             # Run ESLint
+npm run build             # Build production bundle
+npm run start             # Start production server
+npm run lint               # Run ESLint
+
+# Database (Prisma)
+npm run db:generate       # Regenerate the Prisma client
+npm run db:migrate         # Create/apply a dev migration
+npm run db:migrate:deploy  # Apply pending migrations (production-safe)
+npm run db:studio          # Open Prisma Studio
+npm run db:seed            # Seed initial content
+npm run db:up / db:down    # Start/stop the dev Postgres + pgAdmin stack
 
 # Docker Operations
-npm run docker:build     # Build Docker images
-npm run docker:up        # Start Docker containers
-npm run docker:down      # Stop Docker containers
-npm run docker:logs      # View container logs
-npm run docker:restart   # Restart containers
-npm run docker:clean     # Remove containers and volumes
+npm run docker:build      # Build/pull images (docker-compose.yml)
+npm run docker:up         # Start containers (docker-compose.yml)
+npm run docker:up:dev     # Build from source + start (docker-compose-local.yml)
+npm run docker:up:prod    # Start production stack with .env.production
+npm run docker:down       # Stop containers
+npm run docker:logs       # View app container logs
 
 # Security & Maintenance
-npm run security-check   # Run security checks
-npm run docker:verify    # Verify Docker security configuration
+npm run security-check    # Run the Node-based security health check
+npm run docker:verify     # Verify Docker security configuration (bash script)
 npm run emergency:cleanup # Emergency cleanup script (if compromised)
 ```
 
@@ -312,42 +306,39 @@ npm run emergency:cleanup # Emergency cleanup script (if compromised)
 
 **Problem**: Docker containers won't start
 ```bash
-# Check Docker is running
 docker --version
-docker-compose --version
+docker compose version
 
-# View container logs
 npm run docker:logs
 
-# Restart containers
-npm run docker:restart
+# Stop and start again
+npm run docker:down
+npm run docker:up
 ```
 
-**Problem**: Port 3000 already in use
+**Problem**: Port 80/3000 already in use
 ```bash
-# Find process using port 3000
 netstat -ano | findstr :3000  # Windows
 lsof -i :3000                 # Mac/Linux
 
-# Kill the process or change port in docker-compose.yml
+# Or override the port via .env (NGINX_HTTP_PORT / APP_PORT) and restart
 ```
 
-### MongoDB Issues
+### PostgreSQL Issues
 
-**Problem**: MongoDB connection failed
+**Problem**: Database connection failed
 ```bash
-# Check MongoDB is running
-docker ps | grep mongodb
+# Check Postgres is running
+docker ps | grep postgres
 
-# Check connection string in .env
-# Ensure password matches between MONGODB_URI and MONGO_ROOT_PASSWORD
+# Check DATABASE_URL in .env — host must be "postgres" inside Compose,
+# "localhost" for host-based dev. Password must match POSTGRES_PASSWORD.
 ```
 
 ### Build Issues
 
 **Problem**: npm install fails
 ```bash
-# Clear cache and reinstall
 npm cache clean --force
 rm -rf node_modules package-lock.json
 npm install
@@ -355,11 +346,8 @@ npm install
 
 **Problem**: Docker build fails
 ```bash
-# Clean Docker system
 docker system prune -a
-npm run docker:clean
-
-# Rebuild
+npm run docker:down
 npm run docker:build
 ```
 
@@ -368,8 +356,8 @@ npm run docker:build
 After successful installation:
 
 - Read the **[Configuration Guide](Configuration)** to customize settings
-- Check the **[Admin Panel Guide](Admin‐Panel)** to manage content
-- Review the **[Security Guide](Security‐Guide)** for production deployment
+- Check the **[Admin Panel Guide](Admin-Panel)** to manage content
+- Review the **[Security Guide](Security-Guide)** for production deployment
 
 ## 🤝 Need Help?
 

@@ -4,74 +4,70 @@
 
 ### What is Database Seeding?
 
-Database seeding populates your empty MongoDB database with initial data required for the portfolio website to function properly. Without seeding, your website will show blank pages.
+Database seeding populates your empty PostgreSQL database (via Prisma) with initial data required for the portfolio website to function properly. Without seeding, your website will show blank pages.
 
 ### When to Seed
 
 - ✅ **First time installation** - REQUIRED
-- ✅ **After database reset** - If you manually cleared MongoDB
+- ✅ **After a database reset** - If you ran `prisma migrate reset` or manually truncated tables
 - ✅ **Development/testing** - To quickly reset to default state
-- ❌ **After customization** - WARNING: Seeding deletes all your custom content!
+- ❌ **After customization** - WARNING: Seeding deletes Projects, Deployments, About, Home, Header, and Social rows!
 
 ## 📋 How to Seed the Database
 
-### Method 1: Browser (Easiest)
+There are two supported ways to seed: a direct Prisma script (no auth needed, recommended for first-time setup) and an HTTP endpoint (useful for re-seeding from the browser or CI, but it requires authorization).
 
-1. Ensure your application is running:
-   ```bash
-   # Docker
-   npm run docker:up
-   
-   # OR Manual
-   npm run dev
-   ```
+### Method 1: Prisma seed script (recommended, first-time setup)
 
-2. Open your browser and navigate to:
+Runs directly against `DATABASE_URL` — no running server or login required.
+
+```bash
+# Local host dev
+npm run db:seed
+
+# Equivalent direct invocation
+node --env-file=.env scripts/seed.mjs
+```
+
+### Method 2: HTTP endpoint (`/api/seed`)
+
+The endpoint is auth-gated — it accepts either an active admin session cookie or a `SEED_SECRET` bearer token/query param, so it's safe to leave deployed in production.
+
+1. **Browser (after logging into the admin panel)**:
    ```
    http://localhost:3000/api/seed
    ```
+   The active session cookie authorizes the request.
 
-3. Wait for the response:
-   ```json
-   {"message": "Database seeded successfully"}
+2. **curl with an admin session cookie**:
+   ```bash
+   curl http://localhost:3000/api/seed \
+     --cookie "session=<value-from-browser-devtools>"
    ```
 
-### Method 2: Command Line (curl)
+3. **curl with `SEED_SECRET`** (headless / CI — set `SEED_SECRET` in your environment first, it is not in `.env.example` by default):
+   ```bash
+   curl -H "Authorization: Bearer $SEED_SECRET" http://localhost:3000/api/seed
+   # or
+   curl "http://localhost:3000/api/seed?secret=$SEED_SECRET"
+   ```
 
-```bash
-# For local development
-curl http://localhost:3000/api/seed
-
-# For production server
-curl https://yourdomain.com/api/seed
+Either method returns:
+```json
+{"success": true, "message": "Database seeded successfully"}
 ```
 
-### Method 3: Postman/Thunder Client
-
-- **Method**: GET
-- **URL**: `http://localhost:3000/api/seed`
-- **Headers**: None required
-- **Expected Response**: 200 OK with `{"message": "Database seeded successfully"}`
+Without a valid session or `SEED_SECRET`, the endpoint returns `401 Unauthorized`.
 
 ## 📦 What Gets Seeded?
 
-The seed endpoint populates the following data:
+The seeder populates the following data from `src/app/data/`:
 
 ### 1. Home Page Content
 - Name and display name
 - Roles/taglines (e.g., "Full Stack Developer", "Android Developer")
 - GitHub profile link
 - Code snippets for the hero section animation
-
-**Example Data**:
-```javascript
-{
-  name: "Ayaan",
-  homeRoles: ["Full Stack Developer", "Android Developer", "Open Source Enthusiast"],
-  githubLink: "https://github.com/aiyu-ayaan",
-  codeSnippets: [/* code examples */]
-}
-```
 
 ### 2. About Section
 - Full name and professional title
@@ -81,91 +77,49 @@ The seed endpoint populates the following data:
 - Education history
 - Certifications and achievements
 
-**Example Skills**:
-- Frontend: React, Next.js, Tailwind CSS
-- Backend: Node.js, MongoDB, PostgreSQL
-- Mobile: Android, Kotlin, Jetpack Compose
-- Tools: Git, Docker, VS Code
-
-### 3. Sample Projects
-- 3-4 example portfolio projects
-- Each with title, description, images
-- Tech stack and tags
-- GitHub repository links
-- Live demo URLs (example links)
-
-**Example Project**:
-```javascript
-{
-  title: "E-Commerce Platform",
-  description: "Full-stack shopping application",
-  techStack: ["React", "Node.js", "MongoDB", "Stripe"],
-  tags: ["web", "fullstack", "ecommerce"],
-  status: "published",
-  featured: true
-}
-```
+### 3. Sample Projects & Deployments
+- Example portfolio projects (`src/app/data/projectsData.js`)
+- Example live deployments (`src/app/data/deploymentsData.js`)
+- Each with title, description, tech stack, links, and display order
 
 ### 4. Header Navigation
-- Navigation menu links
+- Navigation menu links (`src/app/data/headerData.js`)
 - Contact button configuration
 
-**Default Navigation**:
-- Home (/)
-- About (/about)
-- Projects (/projects)
-- Blog (/blog)
-- Gallery (/gallery)
-- Contact (/contact)
-
 ### 5. Social Media Links
-- GitHub
-- LinkedIn
-- Instagram
-- Email
-- (Configurable with icon names)
+- GitHub, LinkedIn, Instagram, Email (hardcoded defaults in the seed route/script — edit there to change them)
 
-**Example Social Links**:
-```javascript
-[
-  { name: "GitHub", url: "https://github.com/aiyu-ayaan", iconName: "FaGithub" },
-  { name: "LinkedIn", url: "https://linkedin.com/in/aiyu/", iconName: "FaLinkedin" },
-  { name: "Instagram", url: "https://instagram.com/aiyu.dev_/", iconName: "FaInstagram" },
-  { name: "Email", url: "mailto:aiyu.ayaan@gmail.com", iconName: "FaEnvelope" }
-]
-```
+### 6. Default Config (first run only)
+- A minimal `Config` row (`logoText`, `siteTitle`, etc.) is created **only if none exists yet**, so re-seeding never clobbers your admin-configured settings.
 
 ## ⚠️ Important Warnings
 
 ### 🔴 Data Loss Warning
 
-**Running the seed endpoint will:**
-- ❌ **DELETE ALL EXISTING DATA** in the following collections:
-  - Projects (all your portfolio projects)
-  - About section (your custom bio and skills)
-  - Home content (your personalized hero section)
-  - Header navigation (custom menu items)
-  - Social links (your profile links)
+**Running the seed will:**
+- ❌ **DELETE ALL EXISTING ROWS** in:
+  - `Project` (all your portfolio projects)
+  - `Deployment` (all your live deployment entries)
+  - `About` (your custom bio and skills)
+  - `Home` (your personalized hero section)
+  - `Header` (custom menu items)
+  - `Social` (your profile links)
 
-- ✅ **PRESERVE** the following:
-  - Blogs (not affected by seeding)
-  - Gallery images (not affected by seeding)
-  - Contact messages (not affected by seeding)
-  - User authentication settings
-  - Theme configurations
-  - Other custom configurations
+- ✅ **PRESERVE**:
+  - Blogs, Gallery images, Contact messages, Themes, Cron jobs, Ads/notification config
+  - Existing `Config` row (only created if missing)
 
 ### 🛡️ Before Seeding (After Initial Setup)
 
 If you need to seed again after customization:
 
-1. **Backup your database**:
+1. **Backup your database first**:
    ```bash
-   # Via Admin Panel
-   Admin Panel → Database → Export Database
-   
-   # OR via command line
-   docker exec aiyu-mongodb mongodump --out /backup
+   # Via Admin Panel (recommended — produces a portable zip with data.json + uploads)
+   Admin Panel → Database → Export
+
+   # OR a raw Postgres dump
+   docker exec aiyu-postgres pg_dump -U aiyu aiyu > backup.sql
    ```
 
 2. **Document your changes**: Take screenshots or notes of custom content
@@ -174,103 +128,79 @@ If you need to seed again after customization:
 
 ## 🔧 Troubleshooting
 
-### Error: "Database seeding failed"
+### Error: "Database seeding failed" / 500 response
 
 **Possible Causes**:
-1. MongoDB is not running
-2. Database connection error
-3. Invalid seed data files
+1. Postgres is not running or not reachable
+2. `DATABASE_URL` is misconfigured
+3. Pending Prisma migrations haven't been applied
 
 **Solutions**:
 ```bash
-# Check MongoDB status
-docker ps | grep mongodb
+# Check Postgres container status
+docker ps | grep postgres
 
-# Check connection in logs
-npm run docker:logs | grep -i mongo
+# Check connection in app logs
+npm run docker:logs | grep -i prisma
 
-# Verify MONGODB_URI in .env
-cat .env | grep MONGODB_URI
+# Verify DATABASE_URL
+cat .env | grep DATABASE_URL
 
-# Restart MongoDB
-docker restart aiyu-mongodb
+# Apply pending migrations, then retry
+npx prisma migrate deploy
+
+# Restart Postgres
+docker restart aiyu-postgres
 ```
+
+### Error: 401 Unauthorized
+
+**Solution**: Log into the admin panel first (so the session cookie is set), or set `SEED_SECRET` and pass it as a bearer token / query param as shown above.
 
 ### Error: "Connection timeout"
 
 **Solution**:
 ```bash
-# Wait for containers to fully start
-sleep 10
+# Wait for the Postgres healthcheck to pass
+docker compose -f docker-compose-dev.yml ps
 
 # Then try seeding again
-curl http://localhost:3000/api/seed
+npm run db:seed
 ```
 
 ### Success but Pages Still Blank
 
 **Solutions**:
-1. **Clear browser cache**:
-   - Ctrl+Shift+Delete (Chrome/Edge)
-   - Clear all cached data
-
-2. **Hard refresh**:
-   - Ctrl+F5 (Windows)
-   - Cmd+Shift+R (Mac)
-
-3. **Check database**:
+1. **Clear browser cache** (Ctrl+Shift+Delete / Cmd+Shift+Delete)
+2. **Hard refresh** (Ctrl+F5 / Cmd+Shift+R)
+3. **Check the database directly**:
    ```bash
-   # Connect to MongoDB
-   docker exec -it aiyu-mongodb mongosh
-   
-   # In mongosh:
-   use aiyu
-   db.projects.countDocuments()  # Should show > 0
-   db.abouts.countDocuments()    # Should show > 0
+   npm run db:studio   # opens Prisma Studio in the browser
+   # or
+   docker exec -it aiyu-postgres psql -U aiyu -d aiyu -c "SELECT COUNT(*) FROM \"Project\";"
    ```
 
 ### Seed Data Not Appearing
 
 **Check API Response**:
 ```bash
-# Verbose curl output
-curl -v http://localhost:3000/api/seed
-
-# Should return 200 status code
-# Response body: {"message": "Database seeded successfully"}
+curl -v --cookie "session=<value>" http://localhost:3000/api/seed
+# Should return 200 status code and {"success": true, ...}
 ```
 
 **Check Logs**:
 ```bash
 npm run docker:logs
-
-# Look for errors in seed endpoint
 ```
 
 ## 🔄 Re-seeding Process
 
 If you need to reset to default data:
 
-### Step 1: Backup (If Needed)
-```bash
-# Export current data via Admin Panel
-Admin Panel → Database → Export Database → Download JSON
-```
-
-### Step 2: Run Seed Endpoint
-```bash
-curl http://localhost:3000/api/seed
-```
-
-### Step 3: Verify
-- Visit `http://localhost:3000`
-- Check homepage shows default content
-- Login to admin panel and verify projects exist
-
-### Step 4: Customize Again
-- Update content via Admin Panel
-- Upload new images
-- Configure settings
+1. **Backup** via Admin Panel → Database → Export
+2. **Re-seed**: `npm run db:seed` (or hit `/api/seed` while logged in)
+3. **Verify**: Visit `http://localhost:3000`, confirm homepage shows default content, log into the admin panel and confirm projects exist
+4. **Customize again** via the admin panel
 
 ## 📝 Customizing Seed Data
 
@@ -279,27 +209,27 @@ The seed data comes from files in `src/app/data/`:
 ```
 src/app/data/
 ├── projectsData.js      # Sample projects
+├── deploymentsData.js   # Sample live deployments
 ├── aboutData.js         # About section content
 ├── homeScreenData.js    # Home page content
-├── headerData.js        # Navigation links
-└── siteData.js          # Social media links
+└── headerData.js        # Navigation links
 ```
 
 **To customize default seed data**:
 1. Edit these files before seeding
 2. Modify the example projects, skills, experience
-3. Run seed endpoint to populate with custom defaults
+3. Run `npm run db:seed` (or `/api/seed`) to populate with your custom defaults
 
 **Example: Edit projectsData.js**
 ```javascript
 export default [
   {
-    title: "My Custom Project",
+    name: "My Custom Project",
     description: "A project I built",
     techStack: ["React", "TypeScript"],
-    tags: ["web", "frontend"],
-    status: "published",
-    featured: true
+    status: "Done",
+    projectType: "Web",
+    year: 2026,
   },
   // Add more projects...
 ];
@@ -309,60 +239,21 @@ export default [
 
 ### First Time Production Setup
 
-1. **Deploy application** to VPS/cloud
-2. **Configure environment** variables
+1. **Deploy application** to VPS/cloud (Docker entrypoint runs `prisma migrate deploy` automatically when `RUN_MIGRATIONS=true`)
+2. **Configure environment** variables, including `SEED_SECRET` if you plan to seed via curl/CI rather than logging in first
 3. **Start services**:
    ```bash
-   docker-compose up -d --build
+   npm run docker:up:prod
    ```
-
-4. **Seed production database**:
+4. **Seed the production database**:
    ```bash
-   curl https://yourdomain.com/api/seed
+   curl -H "Authorization: Bearer $SEED_SECRET" https://yourdomain.com/api/seed
    ```
-
 5. **Verify**: Visit your domain and check content loads
-
-6. **Secure the endpoint** (optional):
-   - Add authentication check in `/api/seed/route.js`
-   - Use API key or admin JWT token
-   - Disable endpoint after seeding
 
 ### Security Consideration
 
-**Should you disable the seed endpoint in production?**
-
-**Yes, recommended**:
-```javascript
-// src/app/api/seed/route.js
-export async function GET() {
-  // Disable in production
-  if (process.env.NODE_ENV === 'production') {
-    return NextResponse.json(
-      { error: 'Seed endpoint is disabled in production' },
-      { status: 403 }
-    );
-  }
-  
-  // Seeding logic...
-}
-```
-
-**Or require authentication**:
-```javascript
-export async function GET(request) {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.replace('Bearer ', '');
-  
-  // Verify admin token
-  const isAdmin = await verifyAdminToken(token);
-  if (!isAdmin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  
-  // Seeding logic...
-}
-```
+The `/api/seed` route is already gated in this codebase (`src/app/api/seed/route.js`) — it requires either an authenticated admin session or a correct `SEED_SECRET`, so it's safe to leave deployed. Set `SEED_SECRET` only if you need non-browser (CI/scripted) access; otherwise leave it unset and seed via an authenticated browser session.
 
 ## 📚 Additional Resources
 
@@ -373,17 +264,14 @@ export async function GET(request) {
 
 ## ✅ Summary Checklist
 
-- [ ] Application is running (Docker or npm dev)
-- [ ] MongoDB is connected (check logs)
-- [ ] Visit `http://localhost:3000/api/seed`
-- [ ] Verify success message: `{"message": "Database seeded successfully"}`
+- [ ] Application is running (Docker or `npm run dev`)
+- [ ] Postgres is connected (check `npm run docker:logs` / `docker ps`)
+- [ ] Pending Prisma migrations applied (`npx prisma migrate deploy`)
+- [ ] Run `npm run db:seed` (or authenticated `/api/seed`)
+- [ ] Verify success message: `{"success": true, "message": "Database seeded successfully"}`
 - [ ] Check homepage loads with content
 - [ ] Login to admin panel to customize
-- [ ] **Remember**: Only seed ONCE during initial setup!
-
----
-
-**Last Updated**: December 2025 • **Applies to**: Portfolio Website v1.0.0
+- [ ] **Remember**: Re-seeding deletes Projects/Deployments/About/Home/Header/Social — back up first!
 
 ---
 
