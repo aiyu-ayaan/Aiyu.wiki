@@ -377,7 +377,7 @@ Orchestrate system-defined background processes and user-defined API integration
 - Register API hooks to fire on specific intervals.
 - Specify target Method (POST, GET, PUT) and Webhook Endpoint.
 - **Fixed/Expression Switch Toggles**: Choose between "Fixed" or "Expression" compilation mode for custom **HTTP Headers** and **Request Body**. Fixed modes treat values as raw, whereas Expression modes compile dynamic references (like dates or page-level collections) on the fly with live evaluation previews below the fields.
-- **Global Environment Secrets**: Add global environment keys (`CronEnv`) securely encrypted with AES-256 in MongoDB. Evaluated using the `$env.KEY` format in webhook payloads and headers. Sensitive values are safely masked as `[SECRET: KEY]` in the front-end preview pane. Accessible via a dedicated global secrets modal located between the refresh and create task buttons.
+- **Global Environment Secrets**: Add global environment keys (`CronEnv`) securely encrypted with AES-256 in PostgreSQL. Evaluated using the `$env.KEY` format in webhook payloads and headers. Sensitive values are safely masked as `[SECRET: KEY]` in the front-end preview pane. Accessible via a dedicated global secrets modal located between the refresh and create task buttons.
 - **Predefined System Variables**: Refer to `$site` for dynamic site URL evaluation and `$device` for context-aware host machine specs (supports both the full metadata object and sub-properties like `$device.platform` and `$device.os`).
 - **Execution Logs**: Retain exact timestamp, success status, and detailed return strings for every scheduled run.
 

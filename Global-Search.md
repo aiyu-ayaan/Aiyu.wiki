@@ -71,22 +71,22 @@ Static pages always available:
 - GitHub (`/github`)
 
 ### 2. **Blog Posts**
-Searches within:
+Searches within (via PostgreSQL full-text search over a precomputed `tsvector` column):
 - ✅ Blog titles
 - ✅ Blog content
 - ✅ Blog tags
 - 📌 Only published blogs are searchable
 
-Results link directly to the blog post page.
+Results link directly to the blog post page (`/blogs/<slug>`).
 
-### 3. **Projects**
-Searches within:
-- ✅ Project names
-- ✅ Project descriptions
+### 3. **Projects & Deployments**
+Searches within (case-insensitive `ILIKE` matching):
+- ✅ Project/deployment names
+- ✅ Descriptions
 - ✅ Technology stack
-- ✅ Project year
+- ✅ Hosting provider / environment (deployments only)
 
-Results link to projects page with anchor to specific project.
+Results link to `/projects/<slug>` or `/apps/<slug>`.
 
 ### 4. **Home Page Content**
 Searches within:
@@ -153,10 +153,11 @@ Search returns most relevant results sorted by date (newest first).
 Home and About models are imported dynamically to reduce initial bundle size.
 
 ### Efficient Queries
-- Uses MongoDB regex for fast text matching
-- Selects only necessary fields with `.select()`
-- Uses `.lean()` for faster query execution
+- Blogs use PostgreSQL full-text search (`websearch_to_tsquery` against a GIN-indexed `tsvector` column), ranked with `ts_rank`
+- Projects/Deployments use `ILIKE` pattern matching with escaped wildcards
+- Selects only the columns each result needs via raw `SELECT`
 - Parallel queries with `Promise.all()`
+- Results are cached briefly (`CACHE_TTL.SHORT`, ~30s) in the app's in-memory cache, keyed by the lowercased query
 
 ## 🔧 Technical Implementation
 
@@ -181,19 +182,19 @@ Home and About models are imported dynamically to reduce initial bundle size.
 **File**: `src/app/api/global-search/route.js`
 
 **Process:**
-1. Receives search query via URL parameter
-2. Connects to MongoDB
-3. Creates case-insensitive regex pattern
-4. Searches across multiple collections in parallel
-5. Formats results with type, title, description, path
-6. Sorts by date (newest first)
-7. Returns JSON response
+1. Receives search query via URL parameter (`?q=`)
+2. Checks the in-memory cache first (`db:search:<query>`)
+3. On a cache miss, runs Prisma `$queryRaw` full-text/`ILIKE` queries against Postgres in parallel, plus in-JS regex matching over the already-fetched Home/About singletons
+4. Formats results with type, title, description, path, date
+5. Sorts by date (newest first)
+6. Returns JSON response
 
-**Searched Collections:**
-- Blogs (`Blog` model)
-- Projects (`Project` model)
-- Home (`Home` model)
-- About (`About` model)
+**Searched Models:**
+- Blogs (`Blog`) — full-text search, published only
+- Projects (`Project`) — `ILIKE`
+- Deployments (`Deployment`) — `ILIKE`
+- Home (`Home`) — singleton, matched in JS
+- About (`About`) — singleton, matched in JS
 
 ## 📝 API Response Format
 
@@ -204,14 +205,14 @@ Home and About models are imported dynamically to reduce initial bundle size.
       "type": "blog",
       "title": "Getting Started with React",
       "description": "Learn the basics of React...",
-      "path": "/blogs/507f1f77bcf86cd799439011",
+      "path": "/blogs/getting-started-with-react",
       "date": "2024-01-15T00:00:00.000Z"
     },
     {
       "type": "project",
       "title": "Portfolio Website",
       "description": "A modern portfolio built with...",
-      "path": "/projects#project-507f1f77bcf86cd799439012",
+      "path": "/projects/portfolio-website",
       "date": "2024"
     },
     {
@@ -264,9 +265,9 @@ Home and About models are imported dynamically to reduce initial bundle size.
 - Home and About content is searchable (public by design)
 
 ### Query Sanitization
-- Uses MongoDB regex (no direct eval)
+- Raw SQL is sent via Prisma's `$queryRaw` tagged template, which parameterizes `${query}` — no string concatenation, no injection risk
+- `ILIKE` wildcard characters (`%`, `_`, `\`) in the user's query are escaped before building the pattern
 - Query parameters are URL-encoded
-- No SQL injection risk
 
 ### Rate Limiting
 Consider implementing rate limiting on the API endpoint for production:
@@ -279,7 +280,7 @@ Consider implementing rate limiting on the API endpoint for production:
 ### Search Not Working
 **Symptoms**: No results appear
 **Solutions:**
-- Check MongoDB connection
+- Check the Postgres connection (`npm run docker:logs`)
 - Verify database has content
 - Check browser console for errors
 - Ensure blogs are published
@@ -294,9 +295,9 @@ Consider implementing rate limiting on the API endpoint for production:
 ### Slow Search Performance
 **Symptoms**: Long delay between typing and results
 **Solutions:**
-- Add MongoDB indexes on searched fields
+- Confirm the GIN index on `Blog."searchVector"` exists (created by the Prisma migration)
 - Reduce debounce delay (adjust with caution)
-- Limit result count in API
+- Limit result count in API (`SEARCH_LIMITS` in `route.js`)
 
 ### Results Not Clickable
 **Symptoms**: Clicking results doesn't navigate
@@ -364,16 +365,18 @@ searchTimeout.current = setTimeout(async () => {
 ```
 
 ### Adding More Searchable Fields
-Edit `route.js` in global-search API:
+Edit the raw query in `src/app/api/global-search/route.js`:
 ```javascript
-Project.find({
-  $or: [
-    { name: regex },
-    { description: regex },
-    { techStack: regex },
-    { category: regex }, // Add new field
-  ]
-})
+prisma.$queryRaw`
+    SELECT id, name, slug, description, year
+    FROM "Project"
+    WHERE name ILIKE ${pattern}
+       OR description ILIKE ${pattern}
+       OR array_to_string("techStack", ' ') ILIKE ${pattern}
+       OR category ILIKE ${pattern} -- Add new field
+    ORDER BY "displayOrder" ASC, year DESC
+    LIMIT ${SEARCH_LIMITS.PROJECTS}
+`
 ```
 
 ### Styling Customization
@@ -383,29 +386,22 @@ The component uses Tailwind CSS classes. Key areas:
 - Result items: `.hover:bg-gray-800/50`
 - Active state: `.bg-blue-600/10 .text-blue-400`
 
-## 📊 MongoDB Indexes (Recommended)
+## 📊 PostgreSQL Indexes
 
-For better search performance, add indexes:
-
-```javascript
-// In your models
-BlogSchema.index({ title: 'text', content: 'text', tags: 'text' });
-ProjectSchema.index({ name: 'text', description: 'text', techStack: 'text' });
-HomeSchema.index({ name: 'text', homeRoles: 'text' });
-AboutSchema.index({ 
-  name: 'text', 
-  professionalSummary: 'text',
-  'experiences.company': 'text',
-  'skills.name': 'text'
-});
-```
+The `Blog` model maintains a generated `tsvector` column (`searchVector`)
+with a GIN index for fast full-text search, defined in
+`prisma/schema.prisma` and created via migration — no manual indexing step
+needed for blogs. Project/Deployment search uses `ILIKE`, which doesn't
+benefit from a standard B-tree index; if you need it to scale to a very
+large catalog, consider adding a `pg_trgm` GIN index on the searched
+columns.
 
 ## 🎓 Learning Resources
 
 ### Understanding the Code
 - **Debouncing**: [JavaScript Debouncing Explained](https://www.freecodecamp.org/news/javascript-debounce-example/)
 - **Framer Motion**: [Animation Library Docs](https://www.framer.com/motion/)
-- **MongoDB Regex**: [Text Search in MongoDB](https://www.mongodb.com/docs/manual/reference/operator/query/regex/)
+- **Postgres Full-Text Search**: [PostgreSQL Text Search Documentation](https://www.postgresql.org/docs/current/textsearch.html)
 
 ---
 

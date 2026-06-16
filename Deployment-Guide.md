@@ -76,7 +76,7 @@ cp .env.example .env
 
 # Generate secure secrets
 node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(64).toString('hex'))"
-node -e "console.log('MONGO_ROOT_PASSWORD=' + require('crypto').randomBytes(32).toString('hex'))"
+node -e "console.log('POSTGRES_PASSWORD=' + require('crypto').randomBytes(24).toString('hex'))"
 node -e "console.log('BLOG_API_KEY=' + require('crypto').randomBytes(32).toString('hex'))"
 
 # Edit .env file
@@ -85,10 +85,11 @@ nano .env
 
 **Update .env with production values**:
 ```env
-# MongoDB (use generated password)
-MONGODB_URI=mongodb://admin:GENERATED_PASSWORD@mongodb:27017/aiyu?authSource=admin
-MONGO_ROOT_USERNAME=admin
-MONGO_ROOT_PASSWORD=GENERATED_PASSWORD
+# PostgreSQL (use generated password; keep DATABASE_URL/POSTGRES_PASSWORD in sync)
+DATABASE_URL=postgresql://aiyu:GENERATED_PASSWORD@postgres:5432/aiyu?schema=public
+POSTGRES_USER=aiyu
+POSTGRES_PASSWORD=GENERATED_PASSWORD
+POSTGRES_DB=aiyu
 
 # Admin credentials (CHANGE THESE!)
 ADMIN_USERNAME=admin
@@ -277,22 +278,19 @@ DATE=$(date +%Y%m%d_%H%M%S)
 # Create backup directory
 mkdir -p $BACKUP_DIR
 
-# Export MongoDB
-docker exec portfolio-mongodb mongodump \
-  --username admin \
-  --password $MONGO_ROOT_PASSWORD \
-  --authenticationDatabase admin \
-  --out /tmp/backup
+# Option A: raw Postgres dump
+docker exec aiyu-postgres pg_dump -U aiyu aiyu > $BACKUP_DIR/postgres_$DATE.sql
 
-# Copy to host
-docker cp portfolio-mongodb:/tmp/backup $BACKUP_DIR/mongo_$DATE
-
-# Backup uploads
-tar -czf $BACKUP_DIR/uploads_$DATE.tar.gz /var/www/portfolio/public/uploads
+# Option B (recommended): the admin export endpoint produces a single zip
+# with data.json + everything under public/uploads/, restorable via
+# Admin Panel → Database → Import.
+curl -o $BACKUP_DIR/aiyu_$DATE.zip \
+  --cookie "session=$ADMIN_SESSION_COOKIE" \
+  https://yourdomain.com/api/admin/export
 
 # Keep only last 7 backups
-find $BACKUP_DIR -name "mongo_*" -mtime +7 -delete
-find $BACKUP_DIR -name "uploads_*" -mtime +7 -delete
+find $BACKUP_DIR -name "postgres_*" -mtime +7 -delete
+find $BACKUP_DIR -name "aiyu_*.zip" -mtime +7 -delete
 
 echo "Backup completed: $DATE"
 ```
@@ -313,15 +311,14 @@ crontab -e
 
 - Vercel account
 - GitHub repository
-- MongoDB Atlas account (free tier)
+- A managed PostgreSQL instance (Vercel Postgres, Neon, Supabase, or any provider reachable from Vercel's network)
 
-### Step 1: Setup MongoDB Atlas
+### Step 1: Setup a managed PostgreSQL database
 
-1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
-2. Create free cluster
-3. Create database user
-4. Whitelist all IPs (0.0.0.0/0) for Vercel
-5. Get connection string
+1. Create a free/starter Postgres instance (e.g. [Neon](https://neon.tech), [Supabase](https://supabase.com), or Vercel's own Postgres add-on)
+2. Create the `aiyu` database/role
+3. Copy the connection string (use the pooled/`pgbouncer` variant if offered, since serverless functions open many short-lived connections)
+4. Run `npx prisma migrate deploy` against it once (locally, pointed at the remote `DATABASE_URL`) to create the schema
 
 ### Step 2: Modify for Vercel
 
@@ -386,7 +383,7 @@ vercel
 In Vercel Dashboard → Settings → Environment Variables:
 
 ```env
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/aiyu
+DATABASE_URL=postgresql://user:pass@your-postgres-host/aiyu?sslmode=require
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=YourSecurePassword123!
 JWT_SECRET=your_64_character_jwt_secret
@@ -423,8 +420,8 @@ sudo apt install -y nodejs
 # Install PM2
 sudo npm install -g pm2
 
-# Install MongoDB (or use Atlas)
-# Follow: https://docs.mongodb.com/manual/tutorial/install-mongodb-on-ubuntu/
+# Install PostgreSQL (or use a managed provider)
+sudo apt install -y postgresql postgresql-contrib
 ```
 
 ### Step 2: Deploy Application
@@ -557,7 +554,7 @@ STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health
 if [ $STATUS -ne 200 ]; then
     echo "Health check failed with status $STATUS"
     # Restart service
-    cd /var/www/portfolio && npm run docker:restart
+    cd /var/www/portfolio && npm run docker:down && npm run docker:up
     # Send alert email
     echo "Portfolio health check failed" | mail -s "Alert: Portfolio Down" admin@example.com
 fi
