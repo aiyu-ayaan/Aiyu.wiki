@@ -155,6 +155,72 @@ curl -X POST http://localhost:3000/api/blog/create \
 - Cross-posting from Medium/Dev.to
 - Automated publishing workflows
 
+### Managing Apps
+
+**Path**: Admin Panel → Apps
+
+A directory of your hosted apps/services, shown alongside your projects on the public site.
+
+1. Click **"Add App"**
+2. Fill in:
+   - **App Name** and **App Type**
+   - **Description**
+   - **Hosting Provider** and **Environment**
+   - **Tech Stack**
+   - **Hosted URL**
+   - **Status**: Live, Maintenance, Private, or Archived
+   - **Image**: upload a preview/icon
+   - **AI Assist**: toggle AI-generated content for the description
+3. **Drag to reorder** the list; delete an entry with its trash icon
+
+### AI Hub Page
+
+**Path**: Admin Panel → AI Hub (`/admin/ai-page`)
+
+Manages the public **`/ai`** showcase page.
+
+#### Content Tab
+- **Skills**: name, URL, rating (0–5), accent color, blurb, tags
+- **Recommendations**: name, offer, URL, "free API key" / "no credit card" switches, note
+- **Prompt Library**: title, role/tag, prompt text
+- **Free Credits**: promotional entries for free-tier offers
+
+#### Layout Tab
+- Reorder and toggle sections and headings
+- Edit the hero and stats blocks
+- **Seed Defaults**: one-time backfill that only fills in empty sections (safe to run repeatedly)
+
+### Resume Studio
+
+**Path**: Admin Panel → Resume Studio (`/admin/resume`)
+
+A full-screen LaTeX resume IDE with a live PDF preview.
+
+#### Editor Modes
+- **Code Mode**: CodeMirror LaTeX editor with syntax highlighting
+- **Visual Mode**: the parsed resume renders as drag-and-drop section cards with plain form fields instead of raw LaTeX
+
+#### Toolbar
+- **Save**, **Compile** (renders the PDF inline; failures show a clickable error log with line-jump)
+- **Publish**: save → compile → upload pipeline, publishes to your live resume in one click (shows a one-time explainer dialog, dismissible)
+- **PDF**: download the compiled file
+- **Save Version**: snapshot the current document
+
+#### Settings Popover
+- **LaTeX Engine** select (e.g. `pdflatex`)
+- **Auto-Save** and **Auto-Compile** toggles (debounced; enabling auto-compile also enables auto-save)
+
+#### Side Panel Tabs
+- **Items**: insert Projects / Hosted Apps / Experience / Education / Skills from your live site data as ready-made LaTeX blocks
+- **Design**: color theme presets (swap just the theme block) and starter Templates (replace the whole document — destructive)
+- **AI**: refine the current selection, auto-fix compile errors, tailor the resume to a pasted job description, or freeform "generate LaTeX"
+- **Ideas**: a notes/ideas board for resume content
+- **Versions**: named snapshots you can save, switch between, rename, update, or delete (capped at a maximum count)
+
+#### Visual Mode Header & Sections
+- Dedicated GUI form for the header block (contact rows with type/icon/label)
+- **Add Section** menu with presets: Experience, Education, Projects, Skills, Summary, Certifications, Achievements, Involvement, or Raw LaTeX
+
 ### Managing Gallery
 
 **Path**: Admin Panel → Gallery
@@ -234,7 +300,7 @@ Each message shows:
 
 ### Choosing a Pre-built Theme
 
-1. Browse **21 pre-built themes**:
+1. Browse **52 pre-built themes**:
    - VS Code Dark
    - Ocean Blue
    - Forest Green
@@ -298,6 +364,17 @@ Each message shows:
 1. Click **"Reset Theme"**
 2. Confirm action
 3. Returns to VS Code Dark theme
+
+### Classic vs V2 Site
+
+**Path**: Admin Panel → Version (`/admin/version`)
+
+Choose which design your visitors see by default.
+
+- Pick **Classic** or **V2** in a card selector — this sets `defaultSiteVersion` and controls what loads at the clean URLs (`/`, `/about-me`, etc.)
+- Whichever version isn't the default is still reachable under its explicit prefix — `/v1` or `/v2`
+- Routing happens via URL rewrite (no cookie); changes take effect within ~30 seconds through the proxy cache
+- **V2** is an alternate "editorial depth" redesign — numbered chapters, hairline ledger rows, GSAP scroll-depth animation, terminal-style chrome — covering landing, about, projects, gallery, contact, GitHub, apps, and sitemap pages
 
 ## ⚙️ Configuration
 
@@ -385,7 +462,7 @@ Orchestrate system-defined background processes and user-defined API integration
 
 ### 📺 Google AdSense Script Injection
 
-**Path**: Admin Panel → Config → Global Settings (or Dashboard Header Status)
+**Path**: Admin Panel → Ads (`/admin/ads`)
 
 Incorporate AdSense monetization into your portfolio safely.
 - **Script Injector**: Enter your AdSense script tag to dynamically insert it across all public page headers.
@@ -461,6 +538,33 @@ Customize footer:
 3. Stats are displayed on project page
 4. Auto-updates every 24 hours
 
+## 🔌 MCP Server
+
+**Path**: Admin Panel → MCP Server (`/admin/mcp`)
+
+Exposes your portfolio as a **Model Context Protocol** server so AI clients (e.g. Claude, IDE assistants) can query and act on your data. Configured across 8 tabs:
+
+- **Server**: enable switch, name, version, title, website, description, instructions
+- **Transports**: add/edit `webmcp`, `streamable-http`, `http`, `sse`, or `stdio` endpoints
+- **Capabilities**: toggle tools / resources / prompts / logging / completions
+- **Tools**: define custom tools — name, title, description, JSON input schema, and annotations (read-only, destructive, idempotent, open-world)
+- **Resources**, **Prompts** (with typed arguments), and **Links**
+- **Security**: a separate enable switch plus a bearer token you can generate, rotate, or revoke for write access (shown once)
+
+A live JSON preview of the published `server-card.json` is shown before you save.
+
+### API Reference
+
+**Path**: Admin Panel → API Reference (`/admin/api-reference`)
+
+A docs-only reference page with sticky side navigation covering:
+
+- **API Token**: generate/revoke the blog automation token (interchangeable one-way with the MCP write token)
+- **Create Blog Post** and **Upload Image** endpoint references
+- **System Prompt**: the DB-tuned system prompt used by the AI Core
+- **AI Hub Sections**: REST + MCP CRUD reference for the `/ai` page data
+- **curl Examples** and general **Notes**
+
 ## 💾 Database Management
 
 **Path**: Admin Panel → Database
@@ -488,6 +592,25 @@ Imports a JSON or ZIP archive to perform a hard reset and completely override da
 1. Click **"Create Backup"**
 2. Backup saved with timestamp
 3. Download or restore later
+
+## 🗄️ Resources (Storage Manager)
+
+**Path**: Admin Panel → Resources (`/admin/resources`)
+
+Stat cards show **Total App Storage**, **Uploads On Disk**, **Database Content**, and **Unreferenced Uploads**.
+
+- **Cleanup**: bulk-delete orphaned upload files (individually or all at once) with a reclaimed-space report
+- **WebP Conversion**: convert legacy PNG/JPG originals and thumbnails to WebP, rewriting every database reference automatically
+
+## 🩺 Server Health
+
+**Path**: Admin Panel → Server Health (`/admin/health`)
+
+Three tabs:
+
+- **Resources**: live CPU, memory, and disk meters (auto-refresh every 5s), event-loop lag, database status/latency, heap/RSS usage, process & host uptime, Node version
+- **Uptime**: monitors your deployment URLs plus any custom endpoints you add — up/down history strip, "Run check now", add/remove custom endpoints
+- **AI Analyzer**: paste logs or a stack trace; it's combined with recent failed checks and security events and sent to the AI Core for a troubleshooting summary
 
 ## 🔒 Security Settings
 
@@ -578,6 +701,14 @@ Schedule blog posts for future publication:
 - Status (draft/published)
 - Tags (AND/OR logic)
 - Author
+
+## ⚙️ Settings — Section Stages & Preferences
+
+**Path**: Admin Panel → Settings (`/admin/settings`)
+
+- Pin a **Stable**, **Beta**, or **Alpha** badge to any nav section (all groups except Overview) via a per-item segmented control
+- Saved as `adminSectionStages` (`{ "/admin/path": "beta" | "alpha" }`) on the config singleton
+- Badges appear live in the sidebar as soon as you save; a dirty-state bar lets you Save or Reset before committing
 
 ## 📱 Mobile Admin Panel
 

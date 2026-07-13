@@ -12,17 +12,26 @@ This document provides a comprehensive guide to using the Portfolio Admin Panel.
     *   [Home](#home)
     *   [About](#about)
     *   [Projects](#projects)
+    *   [Apps](#apps)
     *   [Blogs](#blogs)
     *   [Gallery](#gallery)
+    *   [AI Hub](#ai-hub)
+    *   [Resume Studio](#resume-studio)
 4.  [Component Modules](#component-modules)
     *   [Header](#header)
     *   [Footer](#footer)
     *   [Contact](#contact)
 5.  [System Configuration](#system-configuration)
     *   [Themes](#themes)
+    *   [Version (Classic vs V2)](#version-classic-vs-v2)
     *   [GitHub](#github)
     *   [Config](#config)
     *   [Database](#database)
+    *   [Resources](#resources)
+    *   [Server Health](#server-health)
+    *   [MCP Server](#mcp-server)
+    *   [API Reference](#api-reference)
+    *   [Settings](#settings)
 
 ---
 
@@ -100,6 +109,13 @@ Manage technical articles and thoughts.
 *   **Tags**: Categorize posts for easier filtering.
 *   **Status**: Save as Draft or Publish immediately.
 
+### Apps
+**URL**: `/admin/apps`
+
+Manage a directory of your hosted apps/services.
+*   **List View**: Drag to reorder; status badges (Live, Maintenance, Private, Archived).
+*   **Editor**: App name, type, description, hosting provider, environment, tech stack, hosted URL, and preview image. AI-assist toggle available for the description.
+
 ### Gallery
 **URL**: `/admin/gallery`
 
@@ -108,6 +124,23 @@ Manage technical articles and thoughts.
 Upload and manage certifications, photos, or awards.
 *   **Upload**: Drag-and-drop interface for images.
 *   **Captions**: Add context to each image.
+
+### AI Hub
+**URL**: `/admin/ai-page`
+
+Manage the public `/ai` showcase page.
+*   **Content Tab**: Skills (name, URL, rating, accent color, tags), Recommendations (with "free API key"/"no credit card" flags), Prompt Library, and Free Credits.
+*   **Layout Tab**: Reorder/toggle sections, edit hero and stats blocks.
+*   **Seed Defaults**: One-time backfill that only fills empty sections.
+
+### Resume Studio
+**URL**: `/admin/resume`
+
+A full-screen LaTeX resume editor with a live PDF preview.
+*   **Code / Visual Modes**: Raw LaTeX in CodeMirror, or drag-and-drop section cards with plain form fields.
+*   **Toolbar**: Save, Compile (inline PDF preview + clickable error log), Publish (save → compile → upload in one click), download PDF, Save Version.
+*   **Settings**: Choose the LaTeX engine; toggle Auto-Save and Auto-Compile.
+*   **Side Panel**: Items (insert Projects/Apps/Experience/Education/Skills as LaTeX), Design (themes + starter templates), AI (refine, fix errors, tailor to a job description), Ideas board, Versions (named snapshots).
 
 ---
 
@@ -154,11 +187,20 @@ View and manage incoming messages, and configure routing.
 ![Theme Editor](https://github.com/aiyu-ayaan/Aiyu/blob/master/docs/images/admin-themes.png?raw=true)
 
 Control the visual appearance of the portfolio.
-*   **Preset Themes**: Select from built-in high-quality themes:
+*   **Preset Themes**: Choose from **52 built-in themes**, including:
     *   **Dracula**, **Nord**, **Cyberpunk**
     *   **Gruvbox**, **Solarized**, **Catppuccin**
+    *   **Copper Patina**, **Nebula Drift**, **Royal Sapphire**, **Ink & Vermilion**, **Acid Graphite**, **Firefly Grove**
 *   **Custom Theme**: Create your own color palette using the color pickers.
 *   **Live Preview**: Instantly see changes before saving.
+
+### Version (Classic vs V2)
+**URL**: `/admin/version`
+
+Choose which redesign visitors land on by default.
+*   **Classic vs V2**: Card selector sets `defaultSiteVersion`, controlling what loads at the clean URLs (`/`, `/about-me`, etc.).
+*   **Explicit Prefixes**: The non-default version stays reachable at `/v1` or `/v2`.
+*   Changes propagate within ~30 seconds via the proxy cache.
 
 ### GitHub
 **URL**: `/admin/github`
@@ -201,6 +243,42 @@ Manage your data.
 *   **Backup**: One-click export of all data (Projects, Blogs, Config) to a JSON file.
 *   **Restore**: (Advanced) Restore data from a backup file.
 
+### Resources
+**URL**: `/admin/resources`
+
+Manage disk usage.
+*   **Stat Cards**: Total App Storage, Uploads On Disk, Database Content, Unreferenced Uploads.
+*   **Cleanup**: Bulk-delete orphaned upload files with a reclaimed-space report.
+*   **WebP Conversion**: Convert legacy PNG/JPG images to WebP and rewrite all database references.
+
+### Server Health
+**URL**: `/admin/health`
+
+Monitor system resources and uptime.
+*   **Resources Tab**: Live CPU/memory/disk meters, event-loop lag, DB latency, heap/RSS, uptime.
+*   **Uptime Tab**: Tracks deployment URLs and custom endpoints with an up/down history strip.
+*   **AI Analyzer Tab**: Paste logs or a stack trace for an AI-generated troubleshooting summary.
+
+### MCP Server
+**URL**: `/admin/mcp`
+
+Configure the Model Context Protocol server that exposes your portfolio to AI clients.
+*   **Tabs**: Server, Transports, Capabilities, Tools, Resources, Prompts, Links, Security.
+*   **Security**: Separate enable switch plus a bearer token (generate/rotate/revoke) for write access.
+*   **Live Preview**: See the published `server-card.json` before saving.
+
+### API Reference
+**URL**: `/admin/api-reference`
+
+A documentation-only reference page.
+*   **Sections**: API Token, Create Blog Post, Upload Image, System Prompt, AI Hub Sections, curl Examples, Notes.
+
+### Settings
+**URL**: `/admin/settings`
+
+Personalize the admin panel itself.
+*   **Section Stages**: Pin a Stable/Beta/Alpha badge to any nav section; saved as `adminSectionStages` and shown live in the sidebar.
+
 ---
 
 ## Additional Resources
@@ -212,7 +290,7 @@ Manage your data.
 
 ---
 
-**Last Updated**: May 2026 • **Version**: 3.10.0
+**Last Updated**: July 2026 • **Version**: 4.7.6
 
 ---
 

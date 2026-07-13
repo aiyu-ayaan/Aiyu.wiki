@@ -281,7 +281,7 @@ Access via Admin Panel → Config → Footer
 
 ### Built-in Themes
 
-21 pre-built themes available:
+52 pre-built themes available:
 
 1. VS Code Dark
 2. Ocean Blue
@@ -304,6 +304,37 @@ Access via Admin Panel → Config → Footer
 19. Coral Reef
 20. Espresso
 21. Midnight Blue
+22. Cyber Indigo
+23. Matcha Latte
+24. Nordic Frost
+25. Sakura Dream
+26. Neo Brutalist
+27. Luxury Champagne
+28. Oceanic Abyss
+29. Solar Flare
+30. Lavender Haze
+31. Glassmorphic Neon
+32. Terracotta Clay
+33. Obsidian Prism
+34. Rosemary Mint
+35. Sunset Boulevard
+36. Monolithic Slate
+37. Desert Mirage
+38. Crimson Velvet
+39. Cyber Matcha
+40. Mocha Mousse
+41. Peach Fuzz
+42. Electric Citrus
+43. Bubblegum Pop
+44. Emerald Noir
+45. Cotton Candy Sky
+46. Terminal Matrix
+47. Copper Patina
+48. Nebula Drift
+49. Royal Sapphire
+50. Ink & Vermilion
+51. Acid Graphite
+52. Firefly Grove
 
 ### Custom Theme Structure
 

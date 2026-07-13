@@ -44,8 +44,16 @@ A modern, responsive, and **fully customizable** portfolio website built with Ne
 ## ✨ Key Features
 
 - 🧠 **AI Neural Core** - Intelligent generative content & design synthesis
-- 🎨 **21 Pre-built Themes** with live editor
+- 🎨 **52 Pre-built Themes** with a live custom color/font editor
 - 🪄 **AI Theme Architect** - Generate design systems from a prompt
+- 📄 **Resume Studio** - LaTeX resume editor with Visual/Code modes, named versions, auto-compile, and one-click publish
+- 🌓 **Classic vs V2 Site** - Switch visitors between the original UI and the V2 editorial redesign, per default or side-by-side at `/v1` and `/v2`
+- 🔌 **MCP Server** - Expose your portfolio's tools, resources, and prompts over the Model Context Protocol for AI clients
+- ✨ **AI Hub Page** - Manage the public `/ai` showcase (skills, recommendations, prompt library) from its own admin section
+- 🩺 **Server Health Dashboard** - Live CPU/memory/disk/event-loop metrics, uptime monitoring, and an AI log analyzer
+- 🗄️ **Storage & Resources Manager** - Reclaim disk space by purging orphaned uploads and batch-converting legacy images to WebP
+- 🚀 **Hosted Apps Directory** - Track and showcase your deployed apps/services alongside your projects
+- 🏷️ **Configurable Section Stages** - Pin Beta/Alpha badges to any admin section from Settings
 
 - 🔧 **Complete Admin Panel** - No code changes needed
 - ⏰ **Task Scheduler** - Visual cron builder & maintenance automation
@@ -105,14 +113,22 @@ This wiki is organized into the following sections:
 
 ## 📝 Recent Updates
 
+- ✅ Added **Resume Studio** (`/admin/resume`) — LaTeX editor with Visual/Code toggle, drag-and-drop section cards, AI assistant, named versions, auto-compile/auto-save, and one-click publish
+- ✅ Added **Classic vs V2 Site** switch (`/admin/version`) — pick which redesign visitors land on by default; the other stays reachable at `/v1` or `/v2`
+- ✅ Shipped the **V2 site redesign** — an editorial-depth alternative theme for landing, about, projects, gallery, contact, apps, and sitemap pages
+- ✅ Added the **MCP Server** admin section (`/admin/mcp`) — configure transports, capabilities, custom tools/resources/prompts, and a dedicated write-access bearer token
+- ✅ Added **AI Hub** admin section (`/admin/ai-page`) to manage the public `/ai` showcase page (skills, recommendations, prompt library, layout)
+- ✅ Added **Server Health** dashboard (`/admin/health`) — live resource meters, uptime monitoring, and an AI log analyzer
+- ✅ Added **Resources** manager (`/admin/resources`) for orphaned-upload cleanup and legacy image → WebP conversion
+- ✅ Added **Apps** section (`/admin/apps`) to manage a hosted apps/services directory
+- ✅ Added per-section **Beta/Alpha stage badges** configurable from Settings
+- ✅ Expanded theme presets to **52 built-in themes**
 - ✅ Integrated **AI Neural Core** (Gemini Pro) for intelligent content generation
 - ✅ Added **AI Theme Architect** for generative design systems
 - ✅ Implemented AI-powered **Project Synthesis** (Names, Polish, Tech Stack)
 - ✅ Enhanced admin panel with contextual AI tools
 - ✅ Added global search feature (Ctrl+K)
-
 - ✅ Added interactive terminal navigation feature (Ctrl+`)
-- ✅ Added 21 pre-built theme presets
 - ✅ Enhanced Docker security with crypto miner prevention
 - ✅ Implemented blog automation API
 - ✅ Added GitHub statistics integration
@@ -131,4 +147,4 @@ Want to contribute? Open an issue or pull request on [GitHub](https://github.com
 
 ---
 
-**Last Updated**: May 2026 • **Version**: 3.10.0 • **License**: MIT
+**Last Updated**: July 2026 • **Version**: 4.7.6 • **License**: MIT

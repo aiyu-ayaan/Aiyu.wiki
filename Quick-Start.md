@@ -114,7 +114,7 @@ After seeding and login:
 
 5. **Choose Theme**
    - Admin Panel → Themes
-   - Select from 21 pre-built themes
+   - Select from 52 pre-built themes
 
 ## 🔍 Verify Installation
 
